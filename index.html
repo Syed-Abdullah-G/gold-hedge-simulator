@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gold hedge simulator — illustrative</title>
+  <meta name="description" content="Illustrative simulator: how a short gold futures hedge offsets changes in the value of gold inventory." />
+  <!-- Only our own files; no trackers, no third-party scripts. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'" />
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./src/style.css" />
+  <script type="module" src="./src/app.js"></script>
+</head>
+<body>
+  <main>
+    <section class="sim" aria-labelledby="sim-title">
+      <header class="sim-head">
+        <span class="badge">Illustrative simulation</span>
+        <h1 id="sim-title">How a gold hedge offsets price moves</h1>
+        <p class="muted">Move the gold price and the hedge to see how the inventory’s value and a short futures hedge offset each other.</p>
+      </header>
+
+      <div class="inputs">
+        <div class="field">
+          <div class="field-top">
+            <label for="move">Gold price movement</label>
+            <output id="move-out" for="move" class="chg"></output>
+          </div>
+          <input id="move" type="range" min="-20" max="20" step="0.5" />
+          <div class="ticks" aria-hidden="true"><span>−20%</span><span>0</span><span>+20%</span></div>
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label for="hedge">Hedging coverage</label>
+            <output id="hedge-out" for="hedge"></output>
+          </div>
+          <input id="hedge" type="range" min="0" max="100" step="1" />
+          <div class="ticks" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+        </div>
+
+        <div class="field">
+          <label for="kg">Gold inventory <span class="unit">(kg)</span></label>
+          <input id="kg" class="box" inputmode="decimal" autocomplete="off" aria-describedby="kg-err" />
+          <p id="kg-err" class="err" hidden>Enter a quantity above 0 kg.</p>
+        </div>
+
+        <div class="field">
+          <label for="price">Starting gold price <span class="unit">(₹ per gram)</span></label>
+          <input id="price" class="box" inputmode="decimal" autocomplete="off" aria-describedby="price-err" />
+          <p id="price-err" class="err" hidden>Enter a price above ₹0.</p>
+        </div>
+      </div>
+
+      <div class="results">
+        <p id="summary" class="muted" aria-live="polite"></p>
+
+        <h2>Inventory (revaluation)</h2>
+        <dl class="grid">
+          <div><dt>Original inventory value</dt><dd class="big" id="r-orig"></dd><dd class="note" id="n-orig"></dd></div>
+          <div><dt>Updated inventory value</dt><dd class="big" id="r-upd"></dd><dd class="note" id="n-upd"></dd></div>
+          <div><dt>Inventory gain or loss</dt><dd class="big" id="r-inv"></dd><dd class="note">Unrealised change in value</dd></div>
+        </dl>
+
+        <h2>Hedge and net position</h2>
+        <dl class="grid">
+          <div><dt>Hedge gain or loss</dt><dd class="big" id="r-hedge"></dd><dd class="note" id="n-hedge"></dd></div>
+          <div class="emph"><dt>Net financial exposure</dt><dd class="big" id="r-net"></dd><dd class="note">Inventory change + hedge P&amp;L</dd></div>
+          <div><dt>Remaining unhedged exposure</dt><dd class="big" id="r-unh"></dd><dd class="note" id="n-unh"></dd></div>
+        </dl>
+
+        <figure class="bars" aria-label="How the hedge offsets the inventory change">
+          <div class="bar-row"><span>Inventory</span><div class="track"><i class="mid"></i><b id="b-inv"></b></div></div>
+          <div class="bar-row"><span>Hedge</span><div class="track"><i class="mid"></i><b id="b-hedge"></b></div></div>
+          <div class="bar-row"><span>Net</span><div class="track"><i class="mid"></i><b id="b-net"></b></div></div>
+          <figcaption>Bars are to scale; left of the line is a loss, right is a gain.</figcaption>
+        </figure>
+
+        <button id="reset" type="button" class="link" hidden>Reset to the starting figures</button>
+      </div>
+
+      <footer class="foot">
+        <p>
+          <strong>Illustrative only, not investment advice.</strong>
+          Inventory figures are revaluations of gold held, not realised profits; hedge figures are mark-to-market changes on a
+          short futures position, kept separate from the inventory. Assumes the futures price moves exactly with the gold price.
+          Excludes transaction costs, basis risk, margin requirements and jewellery selling margins. Amounts are shown to the paisa.
+        </p>
+      </footer>
+    </section>
+  </main>
+  <noscript><p class="foot">This simulator needs JavaScript.</p></noscript>
+</body>
+</html>
