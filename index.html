@@ -41,24 +41,24 @@
           <p class="vault-big"><span id="intro-vault"></span> of gold</p>
           <p class="vault-sub">worth <strong id="intro-value"></strong> at <strong id="intro-price"></strong> per gram</p>
         </div>
-        <p class="lead">If gold falls, your gold loses value. Protect it by <strong>selling MCX gold futures</strong>. They’re settled in cash <strong>every day</strong> (MTM): you pay MCX when gold rises and receive when it falls.</p>
+        <p class="lead">If gold falls, your gold loses value. Protect it by <strong>selling MCX gold futures</strong>. At the close of the day MCX settles them in cash (<strong>MTM</strong>): you pay MCX if gold closed higher, and MCX pays you if it closed lower.</p>
         <ol class="rules">
           <li><span class="dot">1</span>Choose how many lots to sell: GOLD (1 kg) or GOLD Mini (100 g).</li>
-          <li><span class="dot">2</span>Watch one month (20 trading days) play out, with the MTM each day.</li>
-          <li><span class="dot">3</span>Stay within the loss limit to score. Fewer lots score more, but risk more.</li>
+          <li><span class="dot">2</span>Watch the trading day. At the close, MCX settles your futures (MTM).</li>
+          <li><span class="dot">3</span>Stay within the maximum loss allowed by the board to score. Fewer lots score more, but risk more.</li>
         </ol>
         <button id="start" type="button" class="btn-gold">Start the game</button>
       </div>
 
-      <!-- A month -->
+      <!-- The day -->
       <div id="round" hidden>
         <div class="pad">
           <h2 class="h2" id="m-name"></h2>
           <p class="muted" id="m-brief"></p>
           <dl class="facts">
             <div><dt id="m-value-k">Your gold is worth</dt><dd id="m-value"></dd></div>
-            <div><dt>Gold could move</dt><dd id="m-range"></dd></div>
-            <div><dt>Loss limit</dt><dd id="m-limit" class="gold-text"></dd></div>
+            <div><dt>Gold could move today</dt><dd id="m-range"></dd></div>
+            <div><dt>Maximum loss allowed by board</dt><dd id="m-limit" class="gold-text"></dd></div>
           </dl>
 
           <div id="choose">
@@ -88,20 +88,20 @@
 
             <p id="p-status" class="status" aria-live="polite"></p>
 
-            <button id="lock" type="button" class="btn-gold">Sell the futures and play the month</button>
+            <button id="lock" type="button" class="btn-gold">Sell the futures and start trading</button>
           </div>
 
           <div id="reveal" class="reveal" hidden>
             <p class="move-line" id="t-line"></p>
             <figure class="chart">
-              <svg id="chart" viewBox="0 0 600 240" role="img" aria-labelledby="chart-cap"></svg>
-              <figcaption id="chart-cap" class="legend"><span><i class="sw line"></i>Gold price</span><span><i class="sw pay"></i>You paid MCX</span><span><i class="sw recv"></i>MCX paid you</span></figcaption>
+              <svg id="chart" viewBox="0 0 600 210" role="img" aria-labelledby="chart-cap"></svg>
+              <figcaption id="chart-cap" class="legend"><span><i class="sw line"></i>Gold price through the day</span><span><i class="sw base"></i>Opening price</span></figcaption>
             </figure>
             <p class="day-line" id="t-day"></p>
-            <div class="sum" role="group" aria-label="This month's result">
+            <div class="sum" role="group" aria-label="Today's result">
               <div><span class="k">Your gold</span><span class="v" id="v-inv"></span></div>
               <span class="op" aria-hidden="true">+</span>
-              <div><span class="k">Futures (daily MTM)</span><span class="v" id="v-hedge"></span></div>
+              <div><span class="k">MTM settled with MCX</span><span class="v" id="v-hedge"></span></div>
               <span class="op" aria-hidden="true">=</span>
               <div class="net"><span class="k">Net result</span><span class="v" id="v-net"></span></div>
             </div>

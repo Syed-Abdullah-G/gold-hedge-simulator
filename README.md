@@ -1,36 +1,35 @@
 # Hedge the vault: a gold hedging game
 
-An illustrative game showing how a **short MCX gold futures hedge**, settled daily (mark-to-market), offsets changes in the value of **gold inventory**. Built to embed inside an article, so readers play it on the page without going anywhere else.
+An illustrative game showing how a **short MCX gold futures hedge**, settled in cash at the close (mark-to-market), offsets changes in the value of **gold inventory**. Built to embed inside an article, so readers play it on the page without going anywhere else.
 
 ## The game
 
-Your company holds gold (10 kg at ₹13,000 a gram by default, worth ₹13,00,00,000). The game plays **one month**, the "Budget month": gold could move up to **±8%**, and the board's **limit on net loss** is **2.5%** of what the gold is worth (₹32,50,000 by default).
+Your company holds gold (10 kg at ₹13,000 a gram by default, worth ₹13,00,00,000). The game plays **one trading day**, Budget day: gold could move up to **±4%**, and the **maximum loss allowed by the board** is **1.5%** of what the gold is worth (₹19,50,000 by default).
 
-You hedge by **selling MCX gold futures**: **GOLD** (1 kg a lot) and **GOLD Mini** (100 g a lot), up to the gold you hold. While you choose, the page shows what a full 8% fall would cost you against the limit.
+You hedge by **selling MCX gold futures**: **GOLD** (1 kg a lot) and **GOLD Mini** (100 g a lot), up to the gold you hold. While you choose, the page shows what a full 4% fall would cost you against the board's maximum.
 
-Then the month plays out over **20 trading days**. Its overall move is drawn at random inside ±8% (in 0.5% steps), and the days wander around a straight line to it. The futures are **settled in cash every day (mark-to-market)**: a short position pays MCX on days gold rises and receives on days it falls. The result shows a price chart with daily MTM bars, the totals paid and received, and the net result.
+Then the day trades. Its overall move is drawn at random inside ±4% (in 0.5% steps), and the price wanders around a straight line to it, shown on a live chart with what the futures would settle at if the day ended now. **At the close, MCX settles the futures once, in cash (mark-to-market)**: a short position pays MCX if gold closed higher and receives from MCX if it closed lower.
 
-- **Net loss beyond the limit:** 0 points out of 100.
-- **Within the limit:** 50 points, plus up to 50 more for the share left unhedged (50 + (100 − hedge%) ÷ 2, rounded).
+- **Net loss beyond the board's maximum:** 0 points out of 100.
+- **Within it:** 50 points, plus up to 50 more for the share left unhedged (50 + (100 − hedge%) ÷ 2, rounded).
 
-The best safe score comes from selling just enough lots; with the defaults that's 6 GOLD + 9 GOLD Mini (6.9 kg). After the month the game shows the smallest safe hedge, and **Play again** starts a fresh month.
+The best safe score comes from selling just enough lots; with the defaults that's 6 GOLD + 3 GOLD Mini (6.3 kg). After the day the game shows the smallest safe hedge, and **Play again** starts a fresh day.
 
 Prices are shown per gram. (The maths works in whole rupees per 10 g, MCX's price step, so every amount is exact.) Points are a game score, not money. The price moves are random, not forecasts. Initial margin isn't modelled, and the futures are assumed to settle at the same price as the gold.
 
 ## The maths
 
-For the month, with the vault's grams (g), the hedged grams (h, from the lots) and daily prices per gram p₀ … p₂₀:
+With the vault's grams (g), the hedged grams (h, from the lots), the opening price p_open and the closing price p_close, both per gram:
 
 | Result | How it's worked out |
 |---|---|
-| Your gold | g × (p₂₀ − p₀) (an unrealised revaluation) |
-| Day d's MTM | −h × (p_d − p_d−1) (negative: you pay MCX; positive: MCX pays you) |
-| Futures MTM | the sum of the 20 days, which equals −h × (p₂₀ − p₀) |
-| Net result | your gold + futures MTM |
-| Loss limit | 2.5% × g × p₀ |
-| Smallest safe hedge | the fewest 100 g lots for which an 8% fall loses no more than the limit |
+| Your gold | g × (p_close − p_open) (an unrealised revaluation) |
+| MTM settled with MCX | −h × (p_close − p_open) (negative: you pay MCX; positive: MCX pays you) |
+| Net result | your gold + MTM |
+| Maximum loss allowed by board | 1.5% × g × p_open |
+| Smallest safe hedge | the fewest 100 g lots for which a 4% fall loses no more than the board's maximum |
 
-Example: 10 kg at ₹13,000 a gram is worth ₹13,00,00,000, so the limit is ₹32,50,000. Sell 6 GOLD + 9 GOLD Mini (6.9 kg), and say gold ends the month 8% up at ₹14,040: your gold gains ₹1,04,00,000, the futures MTM totals −₹71,76,000, and the net result is +₹32,24,000. An 8% fall would lose ₹32,24,000, within the limit. With 6.8 kg it would lose ₹33,28,000, over the limit, so 6.9 kg is the smallest safe hedge.
+Example: 10 kg at ₹13,000 a gram is worth ₹13,00,00,000, so the board's maximum is ₹19,50,000. Sell 6 GOLD + 3 GOLD Mini (6.3 kg), and say gold closes 4% up at ₹13,520: your gold gains ₹52,00,000, you pay MCX ₹32,76,000 in MTM at the close, and the net result is +₹19,24,000. A 4% fall would lose ₹19,24,000, within the board's maximum. With 6.2 kg it would lose ₹19,76,000, over it, so 6.3 kg is the smallest safe hedge.
 
 ## Setting the starting values
 
@@ -75,7 +74,7 @@ npm test       # checks the maths, the game rules, formatting and address parsin
 | File | What's in it |
 |---|---|
 | `src/calc.js` | the maths and Indian number formatting (no DOM, fully tested) |
-| `src/game.js` | the game's rules: MCX lots, daily prices and MTM, the limit and points (no DOM, fully tested) |
+| `src/game.js` | the game's rules: MCX lots, the day's prices, MTM at the close, the board's maximum and points (no DOM, fully tested) |
 | `src/app.js` | starts the game and sends the height message to the article |
 | `src/play.js` | draws the game and the chart |
 | `src/style.css` | the gold theme, in light and dark |

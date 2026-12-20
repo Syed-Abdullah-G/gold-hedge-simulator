@@ -1,11 +1,11 @@
 /**
- * The game screens: one month. Rules live in game.js; this file only draws.
+ * The game screens: one trading day. Rules live in game.js; this file only draws.
  * All text is set with textContent, never as HTML.
  */
 import { inr, pct, qty } from "./calc.js";
 import {
-  MONTH, MAX_POINTS, TRADING_DAYS, CONTRACTS, rng, pricePath, limitFor, valueOf,
-  lotsToGrams, gramsToLots, worstLoss, playMonth,
+  DAY, MAX_POINTS, STEPS, CONTRACTS, rng, pricePath, limitFor, valueOf,
+  lotsToGrams, gramsToLots, worstLoss, mtmAt, playDay,
 } from "./game.js";
 
 const $ = (id) => document.getElementById(id);
@@ -41,43 +41,34 @@ function el(name, attrs = {}, parent) {
 }
 
 /**
- * Price line (top) and daily MTM bars (bottom), drawn up to day `upto`.
- * Fixed scales for the whole month so nothing jumps while the days play out.
+ * The day's price line, drawn up to point `upto`, with the opening price dashed.
+ * Fixed scales for the whole day so nothing jumps while it plays out.
  */
 function drawChart(svg, r, upto) {
   // Drawn at the chart's real width, so text stays the same size on phones and desktops.
   const W = Math.max(260, Math.round(svg.getBoundingClientRect().width) || 600), L = 6, R = 6;
-  const top = 14, priceH = 140, barMid = 206, barH = 28;
-  svg.setAttribute("viewBox", `0 0 ${W} 240`);
-  const x = (d) => L + ((W - L - R) * d) / TRADING_DAYS;
+  const top = 22, H = 170;
+  svg.setAttribute("viewBox", `0 0 ${W} 210`);
+  const x = (k) => L + ((W - L - R) * k) / STEPS;
   const lo = Math.min(...r.path), hi = Math.max(...r.path);
-  const pad = Math.max((hi - lo) * 0.12, r.start * 0.002);
-  const y = (p) => top + priceH - ((p - (lo - pad)) / (hi - lo + 2 * pad)) * priceH;
-  const maxM = Math.max(1, ...r.mtm.map(Math.abs));
+  const pad = Math.max((hi - lo) * 0.15, r.open * 0.002);
+  const y = (p) => top + H - ((p - (lo - pad)) / (hi - lo + 2 * pad)) * H;
 
   svg.replaceChildren();
-  // Start price, dashed (its label goes on top of the line, below).
-  el("line", { x1: L, x2: W - R, y1: y(r.start), y2: y(r.start), class: "c-base" }, svg);
-  // MTM zero line and section label.
-  el("line", { x1: L, x2: W - R, y1: barMid, y2: barMid, class: "c-zero" }, svg);
-  const mtmLbl = el("text", { x: L + 2, y: barMid - barH - 4, class: "c-lbl" }, svg);
-  mtmLbl.textContent = r.hedgedGrams > 0 ? "" : "No futures sold, so no MTM";
-
-  const slot = (W - L - R) / TRADING_DAYS;
-  for (let d = 1; d <= upto; d++) {
-    const m = r.mtm[d - 1];
-    if (m === 0) continue;
-    const h = Math.max(1.5, (Math.abs(m) / maxM) * barH);
-    el("rect", { x: x(d) - slot * 0.32, width: slot * 0.64, y: m < 0 ? barMid : barMid - h, height: h, rx: 1.5, class: m < 0 ? "c-pay" : "c-recv" }, svg);
-  }
-  const pts = r.path.slice(0, upto + 1).map((p, d) => `${x(d).toFixed(1)},${y(p).toFixed(1)}`).join(" ");
+  el("line", { x1: L, x2: W - R, y1: y(r.open), y2: y(r.open), class: "c-base" }, svg);
+  const pts = r.path.slice(0, upto + 1).map((p, k) => `${x(k).toFixed(1)},${y(p).toFixed(1)}`).join(" ");
   el("polyline", { points: pts, class: "c-line" }, svg);
   const last = r.path[upto];
   el("circle", { cx: x(upto), cy: y(last), r: 5, class: "c-dot" }, svg);
-  const startLbl = el("text", { x: L + 2, y: y(r.start) + (r.path.slice(1, 6).some((p) => p > r.start) ? 18 : -8), class: "c-lbl" }, svg);
-  startLbl.textContent = `Start ${perGram(r.start)}/g`;
-  const tag = el("text", { x: Math.min(x(upto), W - R - 4), y: y(last) + (last >= r.start ? -10 : 20), class: "c-lbl c-now", "text-anchor": upto > TRADING_DAYS * 0.6 ? "end" : "middle" }, svg);
+  const openLbl = el("text", { x: L + 2, y: y(r.open) + (r.path.slice(1, 6).some((p) => p > r.open) ? 18 : -8), class: "c-lbl" }, svg);
+  openLbl.textContent = `Open ${perGram(r.open)}/g`;
+  const tag = el("text", { x: Math.min(x(upto), W - R - 4), y: y(last) + (last >= r.open ? -10 : 20), class: "c-lbl c-now", "text-anchor": upto > STEPS * 0.6 ? "end" : "middle" }, svg);
   tag.textContent = `${perGram(last)}/g`;
+  const ends = [["Market opens", L + 2, "start"], ["Close", W - R - 2, "end"]];
+  for (const [t, xx, anchor] of ends) {
+    const lbl = el("text", { x: xx, y: 205, class: "c-lbl c-axis", "text-anchor": anchor }, svg);
+    lbl.textContent = t;
+  }
 }
 
 export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
@@ -98,16 +89,16 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
     state = { random: rng(seed), price: startPrice10 };
   }
 
-  const mission = () => MONTH;
+  const mission = () => DAY;
 
-  function drawMonth() {
+  function drawDay() {
     const m = mission();
     const value = valueOf(grams, state.price);
     $("m-name").textContent = m.name;
     $("m-brief").textContent = m.brief;
     $("m-value-k").textContent = `Your ${qty(grams)} is worth`;
     $("m-value").textContent = inr(value);
-    $("m-price").textContent = `(gold at ${perGram(state.price)} per gram)`;
+    $("m-price").textContent = `(gold opens at ${perGram(state.price)} per gram)`;
     $("m-range").textContent = `±${pct(m.range)}`;
     $("m-limit").textContent = inr(limitFor(value, m.limitPct));
     lots = gramsToLots(Math.min(maxGrams, Math.round(grams / 2 / 100) * 100)); // start at about half
@@ -149,10 +140,10 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
     const status = $("p-status");
     if (worst <= limit) {
       status.className = "status safe";
-      status.textContent = `Safe. ${fall}, within the ${inr(limit)} limit. You score ${points} points.`;
+      status.textContent = `Safe. ${fall}, within the maximum loss allowed by the board (${inr(limit)}). You score ${points} points.`;
     } else {
       status.className = "status risky";
-      status.textContent = `Risky. ${fall}, over the ${inr(limit)} limit. If gold doesn’t fall that far, you score ${points} points.`;
+      status.textContent = `Risky. ${fall}, more than the maximum loss allowed by the board (${inr(limit)}). If gold doesn’t fall that far, you score ${points} points.`;
     }
   }
 
@@ -181,13 +172,14 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
     }
   }
 
-  function dayText(r, d) {
-    const p = r.path[d];
-    const ch = p - r.path[d - 1];
-    const m = r.mtm[d - 1];
-    const gold = ch > 0 ? `up ${perGram(ch)}` : ch < 0 ? `down ${perGram(-ch)}` : "unchanged";
-    const cash = m < 0 ? `you pay MCX ${inr(-m)}` : m > 0 ? `MCX pays you ${inr(m)}` : "no MTM";
-    return `Day ${d}: ${perGram(p)} per gram, ${gold}, ${cash}.`;
+  function liveText(r, k) {
+    const p = r.path[k];
+    const ch = ((p - r.open) / r.open) * 100;
+    const now = mtmAt(r.hedgedGrams, r.open, p);
+    const pos = ch > 0 ? `up ${movePct(ch)}` : ch < 0 ? `down ${movePct(-ch)}` : "unchanged";
+    const mtm = r.hedgedGrams === 0 ? "no futures sold"
+      : now < 0 ? `if settled now, you’d pay MCX ${inr(-now)}` : now > 0 ? `if settled now, MCX would pay you ${inr(now)}` : "MTM so far: nothing";
+    return `Gold ${perGram(p)}/g (${pos} on the day) · ${mtm}`;
   }
 
   function lock() {
@@ -196,13 +188,13 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
     const m = mission();
     const hedgedGrams = lotsToGrams(lots.gold, lots.mini);
     const path = pricePath(state.random, state.price, m.range);
-    const r = playMonth({ grams, path, hedgedGrams, mission: m });
+    const r = playDay({ grams, path, hedgedGrams, day: m });
     r.lots = { ...lots };
 
     $("choose").hidden = true;
     $("reveal").hidden = false;
     for (const id of ["v-inv", "v-hedge", "v-net", "v-mtm", "lesson"]) $(id).textContent = "";
-    $("t-line").textContent = "The month is trading…";
+    $("t-line").textContent = "The market is open…";
     $("t-day").hidden = false;
     $("t-day").textContent = "";
     for (const id of ["verdict", "next"]) $(id).hidden = true;
@@ -210,43 +202,50 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
 
     const svg = $("chart");
     const finish = () => {
-      drawChart(svg, r, TRADING_DAYS);
+      drawChart(svg, r, STEPS);
       $("t-day").hidden = true;
       showResult(r);
     };
     if (reduceMotion()) return finish();
-    let d = 0;
+    let k = 0;
     drawChart(svg, r, 0);
+    $("t-day").textContent = liveText(r, 0);
     const timer = setInterval(() => {
-      d += 1;
-      drawChart(svg, r, d);
-      $("t-day").textContent = dayText(r, d);
-      if (d >= TRADING_DAYS) { clearInterval(timer); setTimeout(finish, 350); }
+      k += 1;
+      drawChart(svg, r, k);
+      $("t-day").textContent = liveText(r, k);
+      if (k >= STEPS) { clearInterval(timer); setTimeout(finish, 450); }
     }, 110);
   }
 
   function showResult(r) {
     const word = r.movePct > 0 ? `rose ${movePct(r.movePct)}` : r.movePct < 0 ? `fell ${movePct(-r.movePct)}` : "ended where it started";
     const moveEl = document.createElement("span");
-    setChange(moveEl, r.movePct, `Gold ${word} this month:`);
+    setChange(moveEl, r.movePct, `Gold ${word} today:`);
     const prices = document.createElement("strong");
     prices.className = "nw";
-    prices.textContent = r.end === r.start ? `${perGram(r.end)} per gram` : `${perGram(r.start)} → ${perGram(r.end)} per gram`;
+    prices.textContent = r.close === r.open ? `${perGram(r.close)} per gram` : `${perGram(r.open)} → ${perGram(r.close)} per gram`;
     $("t-line").replaceChildren(moveEl, document.createTextNode(" "), prices);
 
     setChange($("v-inv"), r.inventoryChange, inr(r.inventoryChange, { signed: true }));
-    setChange($("v-hedge"), r.hedgeChange, inr(r.hedgeChange, { signed: true }));
+    setChange($("v-hedge"), r.mtm, inr(r.mtm, { signed: true }));
     setChange($("v-net"), r.netChange, inr(r.netChange, { signed: true }));
-    const days = (n) => `${n} day${n === 1 ? "" : "s"}`;
+    const sold = `${lotsText(r.lots)} (${qty(r.hedgedGrams)})`;
     $("v-mtm").textContent = r.hedgedGrams === 0
-      ? "No futures sold, so no daily MTM."
-      : `Daily MTM: you paid MCX ${inr(r.paidTotal)} on ${days(r.paidDays)} and received ${inr(r.receivedTotal)} on ${days(r.receivedDays)}.`;
+      ? "No futures sold, so there was nothing to settle with MCX."
+      : r.mtm < 0
+        ? `MTM at the close: gold closed higher, so on your ${sold} you paid MCX ${inr(-r.mtm)} in cash today.`
+        : r.mtm > 0
+          ? `MTM at the close: gold closed lower, so on your ${sold} MCX paid you ${inr(r.mtm)} in cash today.`
+          : "MTM at the close: gold closed where it opened, so nothing was paid either way.";
     for (const node of document.querySelectorAll(".sum, .mtm-line")) node.hidden = false;
 
     const verdict = $("verdict");
     verdict.className = `verdict ${r.breached ? "lose" : "win"}`;
     const text = document.createElement("span");
-    text.textContent = r.breached ? `✕ Over the ${inr(r.limit)} loss limit` : `✓ Within the ${inr(r.limit)} loss limit`;
+    text.textContent = r.breached
+      ? `✕ More than the maximum loss allowed by the board (${inr(r.limit)})`
+      : `✓ Within the maximum loss allowed by the board (${inr(r.limit)})`;
     const pts = document.createElement("span");
     pts.className = "pts";
     pts.textContent = `${r.points} / ${MAX_POINTS} points`;
@@ -262,23 +261,23 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
 
   function lessonFor(r) {
     const safe = `${lotsText(gramsToLots(r.safeGrams))} (${qty(r.safeGrams)})`;
-    if (r.breached) return `To be safe this month you needed at least ${safe}.`;
-    if (r.hedgedGrams < r.safeGrams) return `Lucky! A bigger fall would have broken the limit. The safe minimum was ${safe}.`;
+    if (r.breached) return `To be safe today you needed to sell at least ${safe}.`;
+    if (r.hedgedGrams < r.safeGrams) return `Lucky! A bigger fall would have gone past the board’s maximum. The safe minimum was ${safe}.`;
     if (r.hedgedGrams === r.safeGrams) return `Perfect: ${safe} was the smallest safe hedge.`;
     return `The smallest safe hedge was ${safe}, so you could have sold fewer lots and scored more.`;
   }
 
   function playAgain() {
     newGame(newSeed(fixedSeed === undefined ? undefined : fixedSeed + ++games));
-    drawMonth();
+    drawDay();
     $("gold-plus").focus({ preventScroll: true });
   }
 
   $("intro-vault").textContent = qty(grams);
   $("intro-value").textContent = inr(valueOf(grams, startPrice10));
   $("intro-price").textContent = perGram(startPrice10);
-  $("start").addEventListener("click", () => { newGame(newSeed(fixedSeed)); show("round"); drawMonth(); $("gold-plus").focus({ preventScroll: true }); });
-  // Play again with a fixed seed moves to the next seed, so the month isn't a repeat.
+  $("start").addEventListener("click", () => { newGame(newSeed(fixedSeed)); show("round"); drawDay(); $("gold-plus").focus({ preventScroll: true }); });
+  // Play again with a fixed seed moves to the next seed, so the day isn't a repeat.
   $("lock").addEventListener("click", lock);
   $("next").addEventListener("click", playAgain);
   show("intro");
