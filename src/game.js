@@ -19,31 +19,31 @@ const paise = (x) => Math.round(x * 100) / 100 + 0;
 export const MISSIONS = [
   {
     name: "A quiet month",
-    brief: "Not much on the calendar. Gold could drift up to 4% either way.",
+    brief: "Not much news. Prices should stay fairly calm.",
     range: 4,
     limitPct: 1.5,
   },
   {
     name: "Budget day",
-    brief: "The Union Budget may touch import duty on gold. Prices could move up to 8% either way.",
+    brief: "The Union Budget may change the import duty on gold.",
     range: 8,
     limitPct: 2.5,
   },
   {
     name: "Wedding season",
-    brief: "Demand is strong and prices are jumpy: up to 6% either way.",
+    brief: "Strong demand is making prices jumpy.",
     range: 6,
     limitPct: 2,
   },
   {
     name: "Rate decision",
-    brief: "A US interest-rate decision could swing gold by up to 12%.",
+    brief: "A US interest-rate decision could swing gold sharply.",
     range: 12,
     limitPct: 3.5,
   },
   {
     name: "Global shock",
-    brief: "Trouble abroad. Gold could jump or slump by as much as 20%.",
+    brief: "Trouble abroad. Gold could jump or slump a long way.",
     range: 20,
     limitPct: 4,
   },

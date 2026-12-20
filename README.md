@@ -1,6 +1,6 @@
-# Hedge the vault: a gold hedge game and simulator
+# Hedge the vault: a gold hedging game
 
-An illustrative game and calculator showing how a **short gold futures hedge** offsets changes in the value of **gold inventory**. Built to embed inside an article, so readers play it on the page without going anywhere else. It has two tabs: **Play** (the game) and **Explore the maths** (the calculator).
+An illustrative game showing how a **short gold futures hedge** offsets changes in the value of **gold inventory**. Built to embed inside an article, so readers play it on the page without going anywhere else.
 
 ## The game
 
@@ -25,72 +25,49 @@ Points are a game score, not money. The price moves are random, not forecasts.
 
 > **Illustrative only, not investment advice.** It assumes the futures price moves exactly with the gold price. It leaves out transaction costs, basis risk, margin requirements and jewellery selling margins. Inventory figures are unrealised revaluations, not profits. Hedge figures are mark-to-market changes.
 
-## The calculator (Explore the maths)
+## The maths
 
-### What readers can change
-
-- Gold price movement: −20% to +20%
-- Hedging coverage: 0% to 100%
-- Gold inventory (kg)
-- Starting gold price (₹ per gram)
-
-### What it shows
+For each month, with the vault's grams, the price at the start of the month and the hedge %:
 
 | Result | How it's worked out |
 |---|---|
-| Original inventory value | grams × starting price |
-| Updated inventory value | grams × new price |
-| Inventory gain or loss | updated − original (unrealised) |
-| Hedge gain or loss | −(inventory change × hedge %), from the short futures position |
-| Net financial exposure | inventory change + hedge P&L |
-| Remaining unhedged exposure | unhedged grams × new price |
+| Your gold | grams × start price × move % (an unrealised revaluation) |
+| Your hedge | −(your gold's change × hedge %), from a short futures position |
+| Net result | your gold + your hedge |
+| Loss limit | the month's limit % × what the gold is worth at the start |
+| Smallest safe hedge | the lowest whole % where a full fall still loses no more than the limit |
 
-All amounts are shown in full Indian format (₹13,00,00,000), exact to the paisa.
-
-**Worked example (the defaults):** 10 kg at ₹13,000/g, 70% hedged, and gold up 10%.
-
-| | |
-|---|---|
-| Original inventory value | ₹13,00,00,000 |
-| Updated inventory value | ₹14,30,00,000 |
-| Inventory gain or loss | +₹1,30,00,000 |
-| Hedge gain or loss | −₹91,00,000 |
-| Net financial exposure | +₹39,00,000 |
-| Remaining unhedged exposure | ₹4,29,00,000 (3 kg) |
+Example: 10 kg at ₹13,000/g is worth ₹13,00,00,000. In "A quiet month" the limit is 1.5%, so ₹19,50,000. If you hedge 62% and gold rises 4%, your gold gains ₹52,00,000, your hedge loses ₹32,24,000, and the net result is +₹19,76,000. A 4% fall at 62% would lose ₹19,76,000, which is over the limit, so the smallest safe hedge is 63%.
 
 ## Setting the starting values
 
-Add them to the address. Anything missing or out of range falls back to the defaults above.
+Add them to the address. Anything missing or out of range falls back to the defaults (10 kg at ₹13,000 per gram).
 
 ```
-https://syed-abdullah-g.github.io/gold-hedge-simulator/?kg=10&price=13000&hedge=70&move=10&title=Try%20it
+https://syed-abdullah-g.github.io/gold-hedge-simulator/?kg=10&price=13000&title=Try%20it
 ```
 
 | Parameter | Meaning | Range |
 |---|---|---|
 | `kg` | gold inventory in kg | above 0 |
 | `price` | starting price, ₹ per gram | above 0 |
-| `hedge` | hedging coverage, % | 0 to 100 |
-| `move` | starting price movement, % | −20 to 20 |
-| `title` | heading shown above the simulator | up to 140 characters |
+| `title` | heading shown at the top | up to 140 characters |
 | `theme` | `light` or `dark` (default: follows the reader's device) | |
-| `mode` | `explore` opens on the calculator instead of the game | |
 | `seed` | a whole number: the game's price moves repeat exactly (for testing or a shared challenge) | 0 to 999999999 |
 
-`kg` and `price` also set the vault the game starts with.
 
 ## Embedding
 
 ```html
-<iframe src="https://syed-abdullah-g.github.io/gold-hedge-simulator/?kg=10&price=13000&hedge=70&move=10"
-        title="Gold hedge simulator" style="width:100%;height:900px;border:0" loading="lazy"
+<iframe src="https://syed-abdullah-g.github.io/gold-hedge-simulator/?kg=10&price=13000"
+        title="Hedge the vault" style="width:100%;height:700px;border:0" loading="lazy"
         sandbox="allow-scripts allow-same-origin"></iframe>
 ```
 
 When it's inside a frame, the page sends its height to the parent page:
 
 ```js
-{ type: "tiple-embed:height", height: 940 }
+{ type: "tiple-embed:height", height: 700 }
 ```
 
 The parent can resize the frame to that height so it never needs its own scrollbar. The page is plain HTML, CSS and JavaScript. It has no dependencies, no trackers and no network requests, and its own content security policy only allows its own files.
@@ -106,7 +83,7 @@ npm test       # checks the maths, the game rules, formatting and address parsin
 |---|---|
 | `src/calc.js` | the maths and Indian number formatting (no DOM, fully tested) |
 | `src/game.js` | the game's rules: months, random moves, limits, points, ranks (no DOM, fully tested) |
-| `src/app.js` | tabs, the calculator, and the height message to the article |
+| `src/app.js` | starts the game and sends the height message to the article |
 | `src/play.js` | draws the game |
 | `src/style.css` | the gold theme, in light and dark |
 | `test/*.test.mjs` | the tests |

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Hedge the vault — an illustrative gold hedging game</title>
-  <meta name="description" content="Illustrative game and simulator: how a short gold futures hedge offsets changes in the value of gold inventory." />
+  <meta name="description" content="Illustrative game: protect a jeweller's gold from price swings with a short futures hedge." />
   <!-- Only our own files; no trackers, no third-party scripts. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'" />
   <link rel="icon" href="data:," />
@@ -14,198 +14,115 @@
 <body>
   <main>
     <section class="app" aria-labelledby="sim-title">
-      <header class="app-head">
-        <div class="brand">
-          <svg class="ingot" viewBox="0 0 64 40" aria-hidden="true">
-            <defs>
-              <linearGradient id="ingot-top" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#FFF1B8" /><stop offset=".5" stop-color="#F2C94C" /><stop offset="1" stop-color="#C8961E" />
-              </linearGradient>
-              <linearGradient id="ingot-side" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#D9A93A" /><stop offset="1" stop-color="#8A6210" />
-              </linearGradient>
-            </defs>
-            <path d="M14 6h36l10 24H4z" fill="url(#ingot-top)" />
-            <path d="M4 30h56l-4 6H8z" fill="url(#ingot-side)" />
-            <path d="M18 10h28" stroke="#FFF8DA" stroke-width="2" stroke-linecap="round" opacity=".8" />
-          </svg>
-          <div>
-            <span class="badge">Illustrative game</span>
-            <h1 id="sim-title">Hedge the vault</h1>
-          </div>
-        </div>
-        <p class="lede">Protect a jeweller’s gold from price swings with a short futures hedge, then test the numbers yourself.</p>
-        <div class="tabs" role="tablist" aria-label="Mode">
-          <button id="tab-play" class="tab" role="tab" type="button" aria-controls="panel-play" aria-selected="true">Play</button>
-          <button id="tab-explore" class="tab" role="tab" type="button" aria-controls="panel-explore" aria-selected="false" tabindex="-1">Explore the maths</button>
+      <header class="app-head pad">
+        <svg class="ingot" viewBox="0 0 64 40" aria-hidden="true">
+          <defs>
+            <linearGradient id="ingot-top" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#FFF1B8" /><stop offset=".5" stop-color="#F2C94C" /><stop offset="1" stop-color="#C8961E" />
+            </linearGradient>
+            <linearGradient id="ingot-side" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#D9A93A" /><stop offset="1" stop-color="#8A6210" />
+            </linearGradient>
+          </defs>
+          <path d="M14 6h36l10 24H4z" fill="url(#ingot-top)" />
+          <path d="M4 30h56l-4 6H8z" fill="url(#ingot-side)" />
+          <path d="M18 10h28" stroke="#FFF8DA" stroke-width="2" stroke-linecap="round" opacity=".8" />
+        </svg>
+        <div>
+          <span class="badge">Illustrative game</span>
+          <h1 id="sim-title">Hedge the vault</h1>
         </div>
       </header>
 
-      <!-- ───────────── Play ───────────── -->
-      <div id="panel-play" role="tabpanel" aria-labelledby="tab-play">
-        <div id="intro" class="pad">
-          <h2 class="h2">Your job: keep the vault safe for five months</h2>
-          <ol class="steps">
-            <li>You run the treasury of a jewellery business holding <strong id="intro-vault"></strong> of gold.</li>
-            <li>Each month you get a brief: how far gold could move, and the board’s <strong>limit on net loss</strong>.</li>
-            <li>Choose how much of the gold to hedge with short futures, then lock it in. The month’s price move is revealed.</li>
-            <li>Stay within the limit to score <strong>50 points</strong>, plus up to <strong>50 more</strong> for the gold you left unhedged. Break the limit and the month scores 0.</li>
-          </ol>
-          <button id="start" type="button" class="btn-gold">Open the vault</button>
+      <!-- Start -->
+      <div id="intro" class="pad">
+        <p class="lead">You look after <strong id="intro-vault"></strong> of gold for a jewellery business. Gold prices swing, and so does the value of your gold.</p>
+        <p class="lead">A <strong>hedge</strong> (selling gold futures) gains when gold falls and loses when gold rises, so it cancels out part of the swing.</p>
+        <ul class="rules">
+          <li><span class="dot">1</span>Each month, choose how much of your gold to hedge.</li>
+          <li><span class="dot">2</span>Gold then moves up or down at random.</li>
+          <li><span class="dot">3</span>Keep your loss within the limit to score. Hedge less and you score more, but you risk breaking the limit.</li>
+        </ul>
+        <button id="start" type="button" class="btn-gold">Start the game</button>
+      </div>
+
+      <!-- A month -->
+      <div id="round" hidden>
+        <div class="hud pad">
+          <span>Month <strong id="hud-month"></strong></span>
+          <span>Score <strong id="hud-score" class="gold-text"></strong></span>
+          <ol class="pips" id="pips" aria-hidden="true"></ol>
         </div>
 
-        <div id="round" hidden>
-          <div class="hud pad">
-            <div><span class="hud-k">Month</span><span class="hud-v" id="hud-month"></span></div>
-            <div><span class="hud-k">Score</span><span class="hud-v gold-text" id="hud-score"></span></div>
-            <div><span class="hud-k">Gold price</span><span class="hud-v" id="hud-price"></span></div>
-            <ol class="pips" id="pips" aria-hidden="true"></ol>
-          </div>
+        <div class="pad">
+          <h2 class="h2" id="m-name"></h2>
+          <p class="muted" id="m-brief"></p>
+          <dl class="facts">
+            <div><dt>Your gold is worth</dt><dd id="m-value"></dd></div>
+            <div><dt>Gold could move up to</dt><dd id="m-range"></dd></div>
+            <div><dt>Loss limit</dt><dd id="m-limit" class="gold-text"></dd></div>
+          </dl>
 
-          <div class="pad mission">
-            <p class="eyebrow" id="m-count"></p>
-            <h2 class="h2" id="m-name"></h2>
-            <p class="muted" id="m-brief"></p>
-            <dl class="facts">
-              <div><dt>Gold could move</dt><dd id="m-range"></dd></div>
-              <div><dt>Vault value</dt><dd id="m-value"></dd></div>
-              <div><dt>Board’s limit on net loss</dt><dd id="m-limit" class="gold-text"></dd></div>
-            </dl>
-          </div>
-
-          <div class="pad choose" id="choose">
+          <div id="choose">
             <div class="field-top">
               <label for="g-hedge">How much will you hedge?</label>
               <output id="g-hedge-out" for="g-hedge" class="big-out"></output>
             </div>
             <input id="g-hedge" class="gold-range" type="range" min="0" max="100" step="1" value="50" />
-            <div class="ticks" aria-hidden="true"><span>0% (no hedge)</span><span>50%</span><span>100% (fully hedged)</span></div>
+            <div class="ticks" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
 
-            <div class="preview" aria-live="polite">
-              <div><span class="k">If gold falls the full range</span><span id="p-worst" class="v"></span></div>
-              <div><span class="k">If gold rises the full range</span><span id="p-best" class="v"></span></div>
-              <div><span class="k">Points if you stay within the limit</span><span id="p-points" class="v gold-text"></span></div>
-            </div>
-            <p id="p-status" class="status"></p>
+            <p id="p-status" class="status" aria-live="polite"></p>
 
-            <button id="lock" type="button" class="btn-gold">Lock the hedge and reveal the month</button>
+            <button id="lock" type="button" class="btn-gold">Lock in and see what gold does</button>
           </div>
 
-          <div class="pad reveal" id="reveal" hidden>
-            <div class="ticker">
-              <span class="k">Gold this month</span>
-              <span class="ticker-v" id="t-price"></span>
-              <span id="t-move" class="chg"></span>
+          <div id="reveal" class="reveal" hidden>
+            <p class="move-line" id="t-line"></p>
+            <div class="sum" role="group" aria-label="This month's result">
+              <div><span class="k">Your gold</span><span class="v" id="v-inv"></span></div>
+              <span class="op" aria-hidden="true">+</span>
+              <div><span class="k">Your hedge</span><span class="v" id="v-hedge"></span></div>
+              <span class="op" aria-hidden="true">=</span>
+              <div class="net"><span class="k">Net result</span><span class="v" id="v-net"></span></div>
             </div>
-            <dl class="grid">
-              <div><dt>Inventory revaluation</dt><dd class="big" id="v-inv"></dd><dd class="note">Unrealised change in value</dd></div>
-              <div><dt>Hedge gain or loss</dt><dd class="big" id="v-hedge"></dd><dd class="note" id="v-hedge-n"></dd></div>
-              <div class="emph"><dt>Net change</dt><dd class="big" id="v-net"></dd><dd class="note" id="v-net-n"></dd></div>
-            </dl>
             <div id="verdict" class="verdict" role="status"></div>
             <p id="lesson" class="muted small"></p>
             <button id="next" type="button" class="btn-gold"></button>
           </div>
         </div>
-
-        <div id="end" class="pad" hidden>
-          <div class="medal-wrap">
-            <div class="medal" aria-hidden="true"><span id="e-medal"></span></div>
-            <div>
-              <p class="eyebrow">Final score</p>
-              <p class="final"><span id="e-score" class="gold-text"></span><span class="muted" id="e-max"></span></p>
-              <p class="rank" id="e-rank"></p>
-              <p class="muted" id="e-line"></p>
-            </div>
-          </div>
-          <div class="table-wrap">
-            <table class="recap">
-              <caption class="sr-only">Month by month</caption>
-              <thead><tr><th scope="col">Month</th><th scope="col">Hedge</th><th scope="col">Gold</th><th scope="col">Net change</th><th scope="col">Points</th></tr></thead>
-              <tbody id="e-rows"></tbody>
-            </table>
-          </div>
-          <p class="muted small" id="e-total"></p>
-          <div class="row">
-            <button id="again" type="button" class="btn-gold">Play again</button>
-            <button id="to-explore" type="button" class="link">Explore the maths</button>
-          </div>
-        </div>
       </div>
 
-      <!-- ───────────── Explore ───────────── -->
-      <div id="panel-explore" role="tabpanel" aria-labelledby="tab-explore" hidden>
-        <div class="inputs pad">
-          <div class="field">
-            <div class="field-top">
-              <label for="move">Gold price movement</label>
-              <output id="move-out" for="move" class="chg"></output>
-            </div>
-            <input id="move" class="gold-range" type="range" min="-20" max="20" step="0.5" />
-            <div class="ticks" aria-hidden="true"><span>−20%</span><span>0</span><span>+20%</span></div>
-          </div>
-
-          <div class="field">
-            <div class="field-top">
-              <label for="hedge">Hedging coverage</label>
-              <output id="hedge-out" for="hedge"></output>
-            </div>
-            <input id="hedge" class="gold-range" type="range" min="0" max="100" step="1" />
-            <div class="ticks" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
-          </div>
-
-          <div class="field">
-            <label for="kg">Gold inventory <span class="unit">(kg)</span></label>
-            <input id="kg" class="box" inputmode="decimal" autocomplete="off" aria-describedby="kg-err" />
-            <p id="kg-err" class="err" hidden>Enter a quantity above 0 kg.</p>
-          </div>
-
-          <div class="field">
-            <label for="price">Starting gold price <span class="unit">(₹ per gram)</span></label>
-            <input id="price" class="box" inputmode="decimal" autocomplete="off" aria-describedby="price-err" />
-            <p id="price-err" class="err" hidden>Enter a price above ₹0.</p>
+      <!-- Finish -->
+      <div id="end" class="pad" hidden>
+        <div class="medal-wrap">
+          <div class="medal" aria-hidden="true"><span id="e-medal"></span></div>
+          <div>
+            <p class="eyebrow">Final score</p>
+            <p class="final"><span id="e-score" class="gold-text"></span><span class="muted" id="e-max"></span></p>
+            <p class="rank" id="e-rank"></p>
+            <p class="muted" id="e-line"></p>
           </div>
         </div>
-
-        <div class="results pad">
-          <p id="summary" class="muted" aria-live="polite"></p>
-
-          <h2 class="h3">Inventory (revaluation)</h2>
-          <dl class="grid">
-            <div><dt>Original inventory value</dt><dd class="big" id="r-orig"></dd><dd class="note" id="n-orig"></dd></div>
-            <div><dt>Updated inventory value</dt><dd class="big" id="r-upd"></dd><dd class="note" id="n-upd"></dd></div>
-            <div><dt>Inventory gain or loss</dt><dd class="big" id="r-inv"></dd><dd class="note">Unrealised change in value</dd></div>
-          </dl>
-
-          <h2 class="h3">Hedge and net position</h2>
-          <dl class="grid">
-            <div><dt>Hedge gain or loss</dt><dd class="big" id="r-hedge"></dd><dd class="note" id="n-hedge"></dd></div>
-            <div class="emph"><dt>Net financial exposure</dt><dd class="big" id="r-net"></dd><dd class="note">Inventory change + hedge P&amp;L</dd></div>
-            <div><dt>Remaining unhedged exposure</dt><dd class="big" id="r-unh"></dd><dd class="note" id="n-unh"></dd></div>
-          </dl>
-
-          <figure class="bars" aria-label="How the hedge offsets the inventory change">
-            <div class="bar-row"><span>Inventory</span><div class="track"><i class="mid"></i><b id="b-inv"></b></div></div>
-            <div class="bar-row"><span>Hedge</span><div class="track"><i class="mid"></i><b id="b-hedge"></b></div></div>
-            <div class="bar-row"><span>Net</span><div class="track"><i class="mid"></i><b id="b-net"></b></div></div>
-            <figcaption>Bars are to scale; left of the line is a loss, right is a gain.</figcaption>
-          </figure>
-
-          <button id="reset" type="button" class="link" hidden>Reset to the starting figures</button>
+        <div class="table-wrap">
+          <table class="recap">
+            <caption class="sr-only">Month by month</caption>
+            <thead><tr><th scope="col">Month</th><th scope="col">Hedged</th><th scope="col">Gold moved</th><th scope="col">Net result</th><th scope="col">Points</th></tr></thead>
+            <tbody id="e-rows"></tbody>
+          </table>
         </div>
+        <p class="muted small" id="e-total"></p>
+        <button id="again" type="button" class="btn-gold">Play again</button>
       </div>
 
       <footer class="foot pad">
         <p>
           <strong>Illustrative only, not investment advice.</strong>
-          Inventory figures are revaluations of gold held, not realised profits; hedge figures are mark-to-market changes on a
-          short futures position, kept separate from the inventory. Assumes the futures price moves exactly with the gold price.
-          Excludes transaction costs, basis risk, margin requirements and jewellery selling margins. Game points are a score,
-          not money; price moves in the game are random, not forecasts. Amounts are shown to the paisa.
+          Gold values are unrealised changes, not profits. The hedge is a short futures position assumed to move exactly with gold.
+          Ignores transaction costs, basis risk, margins and selling margins. Price moves are random, not forecasts; points are a score, not money.
         </p>
       </footer>
     </section>
   </main>
-  <noscript><p class="foot">This simulator needs JavaScript.</p></noscript>
+  <noscript><p class="foot">This game needs JavaScript.</p></noscript>
 </body>
 </html>

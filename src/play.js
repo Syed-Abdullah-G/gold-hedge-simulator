@@ -1,5 +1,5 @@
 /**
- * The "Play" tab: five months of hedging decisions. Rules live in game.js; this file only draws.
+ * The game: five months of hedging decisions. Rules live in game.js; this file only draws.
  * All text is set with textContent, never as HTML.
  */
 import { goldHedge, inr, pct, qty } from "./calc.js";
@@ -54,19 +54,17 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
   function drawHud() {
     $("hud-month").textContent = `${Math.min(state.month + 1, MISSIONS.length)} of ${MISSIONS.length}`;
     $("hud-score").textContent = String(state.score);
-    $("hud-price").textContent = `${inr(state.price)}/g`;
     drawPips();
   }
 
   function drawMonth() {
     const m = mission();
     const value = vaultValue();
-    $("m-count").textContent = `Month ${state.month + 1}`;
     $("m-name").textContent = m.name;
     $("m-brief").textContent = m.brief;
-    $("m-range").textContent = `−${pct(m.range)} to +${pct(m.range)}`;
+    $("m-range").textContent = `±${pct(m.range)}`;
     $("m-value").textContent = inr(value);
-    $("m-limit").textContent = `−${inr(limitFor(value, m.limitPct))}`;
+    $("m-limit").textContent = inr(limitFor(value, m.limitPct));
     slider.value = "50";
     drawPreview();
     drawHud();
@@ -84,21 +82,20 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
     slider.style.setProperty("--fill", `${h}%`);
     slider.setAttribute("aria-valuetext", `${pct(h)} of the gold hedged`);
     $("g-hedge-out").textContent = pct(h);
-    setChange($("p-worst"), -worst, inr(-worst, { signed: true }));
-    setChange($("p-best"), worst, inr(worst, { signed: true }));
-    $("p-points").textContent = `${50 + Math.round((100 - h) / 2)} points`;
+    const points = 50 + Math.round((100 - h) / 2);
+    const fall = `If gold falls ${pct(m.range)}, you lose ${worst > 0 ? inr(worst) : "nothing"}`;
     const status = $("p-status");
     if (worst <= limit) {
       status.className = "status safe";
-      status.textContent = "Safe: even a full fall stays inside the board’s limit.";
+      status.textContent = `Safe. ${fall}, within the ${inr(limit)} limit. You score ${points} points.`;
     } else {
       status.className = "status risky";
-      status.textContent = `Risky: a full fall would break the limit by ${inr(worst - limit)}.`;
+      status.textContent = `Risky. ${fall}, over the ${inr(limit)} limit. If gold doesn’t fall that far, you score ${points} points.`;
     }
   }
 
   function animatePrice(from, to, done) {
-    const el = $("t-price");
+    const el = document.getElementById("t-price");
     if (reduceMotion()) { el.textContent = `${inr(to)}/g`; done(); return; }
     const t0 = performance.now();
     const dur = 1100;
@@ -142,31 +139,39 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
 
     $("choose").hidden = true;
     $("reveal").hidden = false;
-    for (const id of ["v-inv", "v-hedge", "v-net", "v-hedge-n", "v-net-n", "lesson"]) $(id).textContent = "";
-    $("t-move").textContent = "";
-    $("t-move").className = "";
+    for (const id of ["v-inv", "v-hedge", "v-net", "lesson"]) $(id).textContent = "";
     const verdict = $("verdict");
     verdict.hidden = true;
     $("next").hidden = true;
 
+    // "Gold rose 4%: ₹13,000 → ₹13,520 per gram", with the new price counting into place.
+    const moveEl = document.createElement("span");
+    const priceEl = document.createElement("strong");
+    priceEl.id = "t-price";
+    moveEl.textContent = "Gold is moving…";
+    $("t-line").replaceChildren(moveEl, document.createTextNode(" "), priceEl);
+
     animatePrice(state.price, r.newPricePerGram, () => {
-      setChange($("t-move"), movePct, pct(movePct, { signed: true }));
+      const word = movePct > 0 ? `rose ${pct(movePct)}` : movePct < 0 ? `fell ${pct(-movePct)}` : "didn’t move";
+      setChange(moveEl, movePct, `Gold ${word}:`);
+      const from = document.createElement("span");
+      from.className = "nw";
+      from.textContent = movePct === 0 ? "" : `${inr(state.price)} → `;
+      priceEl.className = "nw";
+      priceEl.textContent = `${inr(r.newPricePerGram)} per gram`;
+      $("t-line").replaceChildren(moveEl, document.createTextNode(" "), from, priceEl);
+
       setChange($("v-inv"), r.inventoryChange, inr(r.inventoryChange, { signed: true }));
       setChange($("v-hedge"), r.hedgeChange, inr(r.hedgeChange, { signed: true }));
-      $("v-hedge-n").textContent = hedgePct > 0 ? `Short futures on ${qty(r.hedgedGrams)} (${pct(hedgePct)})` : "No hedge";
       setChange($("v-net"), r.netChange, inr(r.netChange, { signed: true }));
-      $("v-net-n").textContent = `${r.breached ? "Beyond" : "Within"} the limit of −${inr(r.limit)}`;
 
       verdict.className = `verdict ${r.breached ? "lose" : "win"}`;
-      const ico = document.createElement("span");
-      ico.className = "ico";
-      ico.textContent = r.breached ? "✕" : "✦";
       const text = document.createElement("span");
-      text.textContent = r.breached ? "Limit broken. The board is not happy." : "Within the limit. The vault is safe.";
+      text.textContent = r.breached ? `✕ Over the ${inr(r.limit)} loss limit` : `✓ Within the ${inr(r.limit)} loss limit`;
       const pts = document.createElement("span");
-      pts.className = "pts gold-text";
-      pts.textContent = `+${r.points}`;
-      verdict.replaceChildren(ico, text, pts);
+      pts.className = "pts";
+      pts.textContent = `+${r.points} points`;
+      verdict.replaceChildren(text, pts);
       verdict.hidden = false;
 
       $("lesson").textContent = lessonFor(r);
@@ -183,11 +188,11 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
   }
 
   function lessonFor(r) {
-    const s = `${pct(r.safeHedge)}`;
-    if (r.breached) return `To be safe whatever happened, you needed at least ${s} hedged this month.`;
-    if (r.hedgePct < r.safeHedge) return `Lucky this time: a full fall would have broken the limit. ${s} was the lowest hedge that was safe in every case.`;
-    if (r.hedgePct === r.safeHedge) return `Spot on: ${s} was the lowest hedge that was safe in every case.`;
-    return `Safe. You could have hedged as little as ${s} and still been inside the limit in the worst case.`;
+    const s = pct(r.safeHedge);
+    if (r.breached) return `To be safe this month, you needed to hedge at least ${s}.`;
+    if (r.hedgePct < r.safeHedge) return `Lucky! A bigger fall would have broken the limit. The safe minimum was ${s}.`;
+    if (r.hedgePct === r.safeHedge) return `Perfect: ${s} was the smallest safe hedge.`;
+    return `The smallest safe hedge was ${s}, so you could have hedged less and scored more.`;
   }
 
   function next() {
@@ -227,9 +232,8 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
     const round2 = (x) => Math.round(x * 100) / 100 + 0;
     const amt = (v) => { const b = document.createElement("span"); b.className = "nw"; b.textContent = v; return b; };
     $("e-total").replaceChildren(
-      `Gold went from `, amt(inr(pricePerGram)), ` to `, amt(inr(state.price)),
-      ` per gram. With your hedges, the vault’s net change was `, amt(inr(round2(hedgedNet), { signed: true })),
-      `; with no hedge at all it would have been `, amt(inr(round2(unhedged), { signed: true })), `.`,
+      `With no hedge, your gold would have changed by `, amt(inr(round2(unhedged), { signed: true })),
+      `. With your hedges, the net result was `, amt(inr(round2(hedgedNet), { signed: true })), `.`,
     );
     $("again").focus({ preventScroll: true });
   }
