@@ -103,10 +103,18 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 @media (max-width: 599px) { .btn-gold { width: 100%; } }
 
 /* ───── Intro ───── */
+.vault-card {
+  margin-bottom: 18px; padding: 18px 20px; border-radius: 12px; border: 1px solid var(--gold);
+  background: radial-gradient(120% 120% at 0% 0%, var(--gold-soft), var(--panel) 70%);
+}
+.vault-big { margin-top: 4px; font-size: 30px; line-height: 1.15; font-weight: 800; }
+.vault-big span { color: var(--gold-ink); }
+.vault-sub { margin-top: 4px; font-size: 15px; color: var(--text2); }
+.vault-sub strong { color: var(--text); }
 .lead { font-size: 16px; color: var(--text2); }
 .lead + .lead { margin-top: 10px; }
 .lead strong { color: var(--text); font-weight: 600; }
-.rules { margin: 18px 0 0; padding: 16px; list-style: none; display: grid; gap: 12px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line); }
+.rules { margin: 16px 0 0; padding: 16px; list-style: none; display: grid; gap: 12px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line); }
 .rules li { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; }
 .dot {
   flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
@@ -126,7 +134,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 
 /* ───── Mission ───── */
 .facts { display: grid; gap: 1px; margin: 14px 0 20px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-@media (min-width: 600px) { .facts { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 600px) { .facts { grid-template-columns: repeat(3, 1fr); } }
 .facts > div { padding: 10px 14px; background: var(--panel); min-width: 0; }
 .facts dd { margin: 2px 0 0; font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
 @media (max-width: 599px) {
@@ -178,6 +186,13 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 .c-lbl { font-size: 13px; fill: var(--text3); font-family: inherit; paint-order: stroke; stroke: var(--panel); stroke-width: 5px; stroke-linejoin: round; }
 .c-now { fill: var(--text); font-weight: 700; }
 .day-line { min-height: 1.5em; margin-top: 8px; font-size: 14px; color: var(--text2); font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { display: inline-block; width: 12px; height: 10px; border-radius: 2px; }
+.sw.line { height: 3px; background: var(--gold); }
+.sw.pay { background: var(--neg); }
+.sw.recv { background: var(--pos); }
+.mtm-line { margin-top: 10px; color: var(--text2); }
 .mtm { display: grid; gap: 1px; margin-top: 10px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 @media (min-width: 600px) { .mtm { grid-template-columns: repeat(3, 1fr); } }
 .mtm > div { padding: 10px 14px; background: var(--panel); min-width: 0; }

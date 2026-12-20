@@ -60,7 +60,7 @@ function drawChart(svg, r, upto) {
   // MTM zero line and section label.
   el("line", { x1: L, x2: W - R, y1: barMid, y2: barMid, class: "c-zero" }, svg);
   const mtmLbl = el("text", { x: L + 2, y: barMid - barH - 4, class: "c-lbl" }, svg);
-  mtmLbl.textContent = r.hedgedGrams > 0 ? "Daily MTM" : "No futures sold, so no MTM";
+  mtmLbl.textContent = r.hedgedGrams > 0 ? "" : "No futures sold, so no MTM";
 
   const slot = (W - L - R) / TRADING_DAYS;
   for (let d = 1; d <= upto; d++) {
@@ -117,8 +117,9 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
     const value = valueOf(grams, state.price);
     $("m-name").textContent = m.name;
     $("m-brief").textContent = m.brief;
+    $("m-value-k").textContent = `Your ${qty(grams)} is worth`;
     $("m-value").textContent = inr(value);
-    $("m-price").textContent = inr(state.price);
+    $("m-price").textContent = `(${inr(state.price)} per 10 g)`;
     $("m-range").textContent = `±${pct(m.range)}`;
     $("m-limit").textContent = inr(limitFor(value, m.limitPct));
     lots = gramsToLots(Math.min(maxGrams, Math.round(grams / 2 / 100) * 100)); // start at about half
@@ -213,17 +214,17 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
 
     $("choose").hidden = true;
     $("reveal").hidden = false;
-    for (const id of ["v-inv", "v-hedge", "v-net", "v-paid", "v-recv", "v-big", "lesson"]) $(id).textContent = "";
+    for (const id of ["v-inv", "v-hedge", "v-net", "v-mtm", "lesson"]) $(id).textContent = "";
     $("t-line").textContent = "The month is trading…";
+    $("t-day").hidden = false;
+    $("t-day").textContent = "";
     for (const id of ["verdict", "next"]) $(id).hidden = true;
-    for (const node of document.querySelectorAll(".sum, .mtm")) node.hidden = true;
+    for (const node of document.querySelectorAll(".sum, .mtm-line")) node.hidden = true;
 
     const svg = $("chart");
     const finish = () => {
       drawChart(svg, r, TRADING_DAYS);
-      $("t-day").textContent = r.hedgedGrams > 0
-        ? `MTM was paid or received on each trading day that gold moved.`
-        : "With no futures sold, nothing was paid or received.";
+      $("t-day").hidden = true;
       showResult(r);
     };
     if (reduceMotion()) return finish();
@@ -249,10 +250,11 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
     setChange($("v-inv"), r.inventoryChange, inr(r.inventoryChange, { signed: true }));
     setChange($("v-hedge"), r.hedgeChange, inr(r.hedgeChange, { signed: true }));
     setChange($("v-net"), r.netChange, inr(r.netChange, { signed: true }));
-    $("v-paid").textContent = r.paidDays ? `${inr(r.paidTotal)} on ${r.paidDays} day${r.paidDays === 1 ? "" : "s"}` : "Nothing";
-    $("v-recv").textContent = r.receivedDays ? `${inr(r.receivedTotal)} on ${r.receivedDays} day${r.receivedDays === 1 ? "" : "s"}` : "Nothing";
-    $("v-big").textContent = r.biggestPayment ? inr(r.biggestPayment) : "None";
-    for (const node of document.querySelectorAll(".sum, .mtm")) node.hidden = false;
+    const days = (n) => `${n} day${n === 1 ? "" : "s"}`;
+    $("v-mtm").textContent = r.hedgedGrams === 0
+      ? "No futures sold, so no daily MTM."
+      : `Daily MTM: you paid MCX ${inr(r.paidTotal)} on ${days(r.paidDays)} and received ${inr(r.receivedTotal)} on ${days(r.receivedDays)}.`;
+    for (const node of document.querySelectorAll(".sum, .mtm-line")) node.hidden = false;
 
     const verdict = $("verdict");
     verdict.className = `verdict ${r.breached ? "lose" : "win"}`;
@@ -304,13 +306,13 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
     $("e-rows").replaceChildren(
       ...state.history.map((h, i) => {
         const tr = document.createElement("tr");
-        const cells = [MISSIONS[i].name, lotsText(h.lots), movePct(h.movePct, { signed: true }), h.paidTotal ? inr(h.paidTotal) : "—", inr(h.netChange, { signed: true }), String(h.points)];
+        const cells = [MISSIONS[i].name, lotsText(h.lots), h.paidTotal ? inr(h.paidTotal) : "—", inr(h.netChange, { signed: true }), String(h.points)];
         cells.forEach((t, j) => {
           const td = document.createElement(j === 0 ? "th" : "td");
           if (j === 0) td.scope = "row";
           td.textContent = t;
-          if (j === 4 && h.breached) td.className = "bad";
-          if (j === 5) td.className = h.breached ? "bad" : "good";
+          if (j === 3 && h.breached) td.className = "bad";
+          if (j === 4) td.className = h.breached ? "bad" : "good";
           tr.appendChild(td);
         });
         return tr;
@@ -327,6 +329,8 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
   }
 
   $("intro-vault").textContent = qty(grams);
+  $("intro-value").textContent = inr(valueOf(grams, startPrice10));
+  $("intro-price").textContent = inr(startPrice10);
   $("start").addEventListener("click", () => { newGame(newSeed(fixedSeed)); show("round"); drawMonth(); $("gold-plus").focus({ preventScroll: true }); });
   $("lock").addEventListener("click", lock);
   $("next").addEventListener("click", next);

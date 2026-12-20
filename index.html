@@ -36,14 +36,17 @@
 
       <!-- Start -->
       <div id="intro" class="pad">
-        <p class="lead">You look after <strong id="intro-vault"></strong> of gold for a jewellery business. Gold prices swing, and so does the value of your gold.</p>
-        <p class="lead">To <strong>hedge</strong>, you sell <strong>MCX gold futures</strong>. They gain when gold falls and lose when gold rises, so they cancel out part of the swing.</p>
-        <p class="lead">Futures are settled in cash <strong>every day</strong> (mark-to-market, or MTM). When gold rises you pay MCX that day; when it falls, MCX pays you.</p>
-        <ul class="rules">
-          <li><span class="dot">1</span>Each month, choose how many lots to sell: <strong>GOLD</strong> (1 kg a lot) or <strong>GOLD Mini</strong> (100 g a lot).</li>
-          <li><span class="dot">2</span>Watch 20 trading days play out, with the MTM paid or received each day.</li>
-          <li><span class="dot">3</span>Keep your loss within the limit to score. Hedge less and you score more, but you risk breaking the limit.</li>
-        </ul>
+        <div class="vault-card">
+          <p class="eyebrow">Your company’s vault</p>
+          <p class="vault-big"><span id="intro-vault"></span> of gold</p>
+          <p class="vault-sub">worth <strong id="intro-value"></strong> at <span id="intro-price"></span> per 10 g</p>
+        </div>
+        <p class="lead">If gold falls, your gold loses value. Protect it by <strong>selling MCX gold futures</strong>. They’re settled in cash <strong>every day</strong> (MTM): you pay MCX when gold rises and receive when it falls.</p>
+        <ol class="rules">
+          <li><span class="dot">1</span>Choose how many lots to sell: GOLD (1 kg) or GOLD Mini (100 g).</li>
+          <li><span class="dot">2</span>Watch the month’s 20 trading days and the daily MTM.</li>
+          <li><span class="dot">3</span>Stay within the loss limit to score. Fewer lots score more, but risk more.</li>
+        </ol>
         <button id="start" type="button" class="btn-gold">Start the game</button>
       </div>
 
@@ -59,14 +62,13 @@
           <h2 class="h2" id="m-name"></h2>
           <p class="muted" id="m-brief"></p>
           <dl class="facts">
-            <div><dt>Your gold is worth</dt><dd id="m-value"></dd></div>
-            <div><dt>MCX gold price (per 10 g)</dt><dd id="m-price"></dd></div>
-            <div><dt>Gold could move up to</dt><dd id="m-range"></dd></div>
+            <div><dt id="m-value-k">Your gold is worth</dt><dd id="m-value"></dd></div>
+            <div><dt>Gold could move</dt><dd id="m-range"></dd></div>
             <div><dt>Loss limit</dt><dd id="m-limit" class="gold-text"></dd></div>
           </dl>
 
           <div id="choose">
-            <p class="label" id="lots-label">Sell MCX gold futures to hedge</p>
+            <p class="label" id="lots-label">Sell MCX gold futures <span class="unit" id="m-price"></span></p>
             <div class="lots" role="group" aria-labelledby="lots-label">
               <div class="lot">
                 <div class="lot-name"><strong>GOLD</strong><span>1 kg a lot</span></div>
@@ -99,21 +101,17 @@
             <p class="move-line" id="t-line"></p>
             <figure class="chart">
               <svg id="chart" viewBox="0 0 600 240" role="img" aria-labelledby="chart-cap"></svg>
-              <figcaption id="chart-cap">Gold price each trading day (line). Bars: your MTM settlement with MCX that day (red: you paid, green: you received).</figcaption>
+              <figcaption id="chart-cap" class="legend"><span><i class="sw line"></i>Gold price</span><span><i class="sw pay"></i>You paid MCX</span><span><i class="sw recv"></i>MCX paid you</span></figcaption>
             </figure>
             <p class="day-line" id="t-day"></p>
             <div class="sum" role="group" aria-label="This month's result">
               <div><span class="k">Your gold</span><span class="v" id="v-inv"></span></div>
               <span class="op" aria-hidden="true">+</span>
-              <div><span class="k">Futures MTM (20 days)</span><span class="v" id="v-hedge"></span></div>
+              <div><span class="k">Futures (daily MTM)</span><span class="v" id="v-hedge"></span></div>
               <span class="op" aria-hidden="true">=</span>
               <div class="net"><span class="k">Net result</span><span class="v" id="v-net"></span></div>
             </div>
-            <dl class="mtm">
-              <div><dt>Paid to MCX</dt><dd id="v-paid"></dd></div>
-              <div><dt>Received from MCX</dt><dd id="v-recv"></dd></div>
-              <div><dt>Biggest single-day payment</dt><dd id="v-big"></dd></div>
-            </dl>
+            <p class="mtm-line small" id="v-mtm"></p>
             <div id="verdict" class="verdict" role="status"></div>
             <p id="lesson" class="muted small"></p>
             <button id="next" type="button" class="btn-gold"></button>
@@ -135,7 +133,7 @@
         <div class="table-wrap">
           <table class="recap">
             <caption class="sr-only">Month by month</caption>
-            <thead><tr><th scope="col">Month</th><th scope="col">Lots sold</th><th scope="col">Gold moved</th><th scope="col">Paid to MCX</th><th scope="col">Net result</th><th scope="col">Points</th></tr></thead>
+            <thead><tr><th scope="col">Month</th><th scope="col">Lots sold</th><th scope="col">Paid to MCX</th><th scope="col">Net result</th><th scope="col">Points</th></tr></thead>
             <tbody id="e-rows"></tbody>
           </table>
         </div>
@@ -144,11 +142,8 @@
       </div>
 
       <footer class="foot pad">
-        <p>
-          <strong>Illustrative only, not investment advice.</strong>
-          Gold values are unrealised changes, not profits. The hedge is short MCX gold futures (GOLD 1 kg, GOLD Mini 100 g lots), settled
-          daily in cash; futures are assumed to move exactly with gold. Ignores initial margin, transaction costs, basis risk and selling margins. Price moves are random, not forecasts; points are a score, not money.
-        </p>
+        <p><strong>Illustrative only, not investment advice.</strong> Prices are simulated. Futures are assumed to move exactly with gold;
+          margin, costs and basis risk are ignored. Gold values are unrealised, and points are not money.</p>
       </footer>
     </section>
   </main>
