@@ -1,17 +1,17 @@
 /**
  * "Hedge the vault": the game's rules, with no DOM so they can be tested (see test/game.test.mjs).
  *
- * You run the treasury of a jewellery business that holds gold. Each month has a brief: how far
+ * You run the treasury of a jewellery business that holds gold. The month has a brief: how far
  * gold could move, and the board's limit on the net loss you may take. You hedge by selling MCX
  * gold futures (GOLD: 1 kg a lot, GOLD Mini: 100 g a lot). Then the month plays out over 20
  * trading days, and the futures are settled in cash every day (mark-to-market, MTM): a short
  * position pays the exchange on days gold rises and receives on days it falls.
  *
- * - Net loss beyond the limit at month end: 0 points.
+ * - Net loss beyond the limit at month end: 0 points out of 100.
  * - Within the limit: 50 points, plus up to 50 more for the gold you left unhedged.
  *
  * Simplified: futures settle at the same price as the gold (no basis), prices are quoted per 10 g
- * in whole rupees (MCX's tick), no costs, and initial margin isn't modelled. Points are a score, not money.
+ * in whole rupees (MCX's tick) and shown on screen per gram, no costs, and initial margin isn't modelled. Points are a score, not money.
  */
 
 const paise = (x) => Math.round(x * 100) / 100 + 0;
@@ -23,38 +23,13 @@ export const CONTRACTS = {
 };
 export const TRADING_DAYS = 20;
 
-export const MISSIONS = [
-  {
-    name: "A quiet month",
-    brief: "Not much news. Prices should stay fairly calm.",
-    range: 4,
-    limitPct: 1.5,
-  },
-  {
-    name: "Budget day",
-    brief: "The Union Budget may change the import duty on gold.",
-    range: 8,
-    limitPct: 2.5,
-  },
-  {
-    name: "Wedding season",
-    brief: "Strong demand is making prices jumpy.",
-    range: 6,
-    limitPct: 2,
-  },
-  {
-    name: "Rate decision",
-    brief: "A US interest-rate decision could swing gold sharply.",
-    range: 12,
-    limitPct: 3.5,
-  },
-  {
-    name: "Global shock",
-    brief: "Trouble abroad. Gold could jump or slump a long way.",
-    range: 20,
-    limitPct: 4,
-  },
-];
+/** The one month the game plays. */
+export const MONTH = {
+  name: "Budget month",
+  brief: "The Union Budget may change the import duty on gold, so prices could swing either way.",
+  range: 8,
+  limitPct: 2.5,
+};
 
 export const MAX_POINTS = 100;
 
@@ -130,7 +105,7 @@ export function pricePath(random, start10, range, days = TRADING_DAYS) {
 
 /**
  * Plays one month from its daily prices.
- * @param {{ grams: number, path: number[], hedgedGrams: number, mission: typeof MISSIONS[number] }} m
+ * @param {{ grams: number, path: number[], hedgedGrams: number, mission: typeof MONTH }} m
  */
 export function playMonth({ grams, path, hedgedGrams, mission }) {
   const start = path[0];
@@ -160,12 +135,4 @@ export function playMonth({ grams, path, hedgedGrams, mission }) {
     points: pointsFor(hedgePct, breached),
     safeGrams: safeGrams(grams, start, mission.range, limit),
   };
-}
-
-export function rankFor(score, max) {
-  const share = max > 0 ? score / max : 0;
-  if (share >= 0.8) return { name: "Gold bar", line: "Vault master. You protected the business and kept its upside." };
-  if (share >= 0.6) return { name: "Gold coin", line: "A steady treasurer. A little more precision and you’re at the top." };
-  if (share >= 0.4) return { name: "Gold leaf", line: "Some months got away from you. Watch the worst case before you lock in." };
-  return { name: "Gold dust", line: "The market won this time. Try hedging enough to stay inside the limit." };
 }

@@ -39,12 +39,12 @@
         <div class="vault-card">
           <p class="eyebrow">Your company’s vault</p>
           <p class="vault-big"><span id="intro-vault"></span> of gold</p>
-          <p class="vault-sub">worth <strong id="intro-value"></strong> at <span id="intro-price"></span> per 10 g</p>
+          <p class="vault-sub">worth <strong id="intro-value"></strong> at <strong id="intro-price"></strong> per gram</p>
         </div>
         <p class="lead">If gold falls, your gold loses value. Protect it by <strong>selling MCX gold futures</strong>. They’re settled in cash <strong>every day</strong> (MTM): you pay MCX when gold rises and receive when it falls.</p>
         <ol class="rules">
           <li><span class="dot">1</span>Choose how many lots to sell: GOLD (1 kg) or GOLD Mini (100 g).</li>
-          <li><span class="dot">2</span>Watch the month’s 20 trading days and the daily MTM.</li>
+          <li><span class="dot">2</span>Watch one month (20 trading days) play out, with the MTM each day.</li>
           <li><span class="dot">3</span>Stay within the loss limit to score. Fewer lots score more, but risk more.</li>
         </ol>
         <button id="start" type="button" class="btn-gold">Start the game</button>
@@ -52,12 +52,6 @@
 
       <!-- A month -->
       <div id="round" hidden>
-        <div class="hud pad">
-          <span>Month <strong id="hud-month"></strong></span>
-          <span>Score <strong id="hud-score" class="gold-text"></strong></span>
-          <ol class="pips" id="pips" aria-hidden="true"></ol>
-        </div>
-
         <div class="pad">
           <h2 class="h2" id="m-name"></h2>
           <p class="muted" id="m-brief"></p>
@@ -117,28 +111,6 @@
             <button id="next" type="button" class="btn-gold"></button>
           </div>
         </div>
-      </div>
-
-      <!-- Finish -->
-      <div id="end" class="pad" hidden>
-        <div class="medal-wrap">
-          <div class="medal" aria-hidden="true"><span id="e-medal"></span></div>
-          <div>
-            <p class="eyebrow">Final score</p>
-            <p class="final"><span id="e-score" class="gold-text"></span><span class="muted" id="e-max"></span></p>
-            <p class="rank" id="e-rank"></p>
-            <p class="muted" id="e-line"></p>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table class="recap">
-            <caption class="sr-only">Month by month</caption>
-            <thead><tr><th scope="col">Month</th><th scope="col">Lots sold</th><th scope="col">Paid to MCX</th><th scope="col">Net result</th><th scope="col">Points</th></tr></thead>
-            <tbody id="e-rows"></tbody>
-          </table>
-        </div>
-        <p class="muted small" id="e-total"></p>
-        <button id="again" type="button" class="btn-gold">Play again</button>
       </div>
 
       <footer class="foot pad">

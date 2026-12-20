@@ -1,11 +1,11 @@
 /**
- * The game screens. Rules live in game.js; this file only draws.
+ * The game screens: one month. Rules live in game.js; this file only draws.
  * All text is set with textContent, never as HTML.
  */
 import { inr, pct, qty } from "./calc.js";
 import {
-  MISSIONS, MAX_POINTS, TRADING_DAYS, CONTRACTS, rng, pricePath, limitFor, valueOf,
-  lotsToGrams, gramsToLots, worstLoss, playMonth, rankFor,
+  MONTH, MAX_POINTS, TRADING_DAYS, CONTRACTS, rng, pricePath, limitFor, valueOf,
+  lotsToGrams, gramsToLots, worstLoss, playMonth,
 } from "./game.js";
 
 const $ = (id) => document.getElementById(id);
@@ -22,7 +22,8 @@ function setChange(el, value, text) {
 
 /** Move percentages are worked out from whole-rupee prices, so show at most two decimals. */
 const movePct = (v, opts) => pct(Math.round(v * 100) / 100 + 0, opts);
-const per10 = (p) => `${inr(p)} per 10 g`;
+/** The maths works in whole rupees per 10 g (MCX's tick); readers see the price per gram. */
+const perGram = (p10) => inr(p10 / 10);
 const lotsText = ({ gold, mini }) =>
   gold + mini === 0 ? "None" : [gold && `${gold} GOLD`, mini && `${mini} GOLD Mini`].filter(Boolean).join(" + ");
 
@@ -74,9 +75,9 @@ function drawChart(svg, r, upto) {
   const last = r.path[upto];
   el("circle", { cx: x(upto), cy: y(last), r: 5, class: "c-dot" }, svg);
   const startLbl = el("text", { x: L + 2, y: y(r.start) + (r.path.slice(1, 6).some((p) => p > r.start) ? 18 : -8), class: "c-lbl" }, svg);
-  startLbl.textContent = `Start ${inr(r.start)}`;
+  startLbl.textContent = `Start ${perGram(r.start)}/g`;
   const tag = el("text", { x: Math.min(x(upto), W - R - 4), y: y(last) + (last >= r.start ? -10 : 20), class: "c-lbl c-now", "text-anchor": upto > TRADING_DAYS * 0.6 ? "end" : "middle" }, svg);
-  tag.textContent = inr(last);
+  tag.textContent = `${perGram(last)}/g`;
 }
 
 export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
@@ -90,27 +91,14 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
   let games = 0;
 
   const show = (id) => {
-    for (const s of ["intro", "round", "end"]) $(s).hidden = s !== id;
+    for (const s of ["intro", "round"]) $(s).hidden = s !== id;
   };
 
   function newGame(seed) {
-    state = { random: rng(seed), month: 0, price: startPrice10, score: 0, history: [] };
+    state = { random: rng(seed), price: startPrice10 };
   }
 
-  const mission = () => MISSIONS[state.month];
-
-  function drawHud() {
-    $("hud-month").textContent = `${Math.min(state.month + 1, MISSIONS.length)} of ${MISSIONS.length}`;
-    $("hud-score").textContent = String(state.score);
-    $("pips").replaceChildren(
-      ...MISSIONS.map((_, i) => {
-        const li = document.createElement("li");
-        const h = state.history[i];
-        li.className = h ? (h.breached ? "bad" : "ok") : i === state.month ? "now" : "";
-        return li;
-      }),
-    );
-  }
+  const mission = () => MONTH;
 
   function drawMonth() {
     const m = mission();
@@ -119,12 +107,11 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
     $("m-brief").textContent = m.brief;
     $("m-value-k").textContent = `Your ${qty(grams)} is worth`;
     $("m-value").textContent = inr(value);
-    $("m-price").textContent = `(${inr(state.price)} per 10 g)`;
+    $("m-price").textContent = `(gold at ${perGram(state.price)} per gram)`;
     $("m-range").textContent = `±${pct(m.range)}`;
     $("m-limit").textContent = inr(limitFor(value, m.limitPct));
     lots = gramsToLots(Math.min(maxGrams, Math.round(grams / 2 / 100) * 100)); // start at about half
     drawChoice();
-    drawHud();
     $("choose").hidden = false;
     $("reveal").hidden = true;
     busy = false;
@@ -198,9 +185,9 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
     const p = r.path[d];
     const ch = p - r.path[d - 1];
     const m = r.mtm[d - 1];
-    const gold = ch > 0 ? `gold up ${inr(ch)}` : ch < 0 ? `gold down ${inr(-ch)}` : "gold unchanged";
+    const gold = ch > 0 ? `up ${perGram(ch)}` : ch < 0 ? `down ${perGram(-ch)}` : "unchanged";
     const cash = m < 0 ? `you pay MCX ${inr(-m)}` : m > 0 ? `MCX pays you ${inr(m)}` : "no MTM";
-    return `Day ${d}: ${inr(p)} per 10 g, ${gold}, ${cash}.`;
+    return `Day ${d}: ${perGram(p)} per gram, ${gold}, ${cash}.`;
   }
 
   function lock() {
@@ -244,7 +231,7 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
     setChange(moveEl, r.movePct, `Gold ${word} this month:`);
     const prices = document.createElement("strong");
     prices.className = "nw";
-    prices.textContent = r.end === r.start ? per10(r.end) : `${inr(r.start)} → ${per10(r.end)}`;
+    prices.textContent = r.end === r.start ? `${perGram(r.end)} per gram` : `${perGram(r.start)} → ${perGram(r.end)} per gram`;
     $("t-line").replaceChildren(moveEl, document.createTextNode(" "), prices);
 
     setChange($("v-inv"), r.inventoryChange, inr(r.inventoryChange, { signed: true }));
@@ -262,17 +249,12 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
     text.textContent = r.breached ? `✕ Over the ${inr(r.limit)} loss limit` : `✓ Within the ${inr(r.limit)} loss limit`;
     const pts = document.createElement("span");
     pts.className = "pts";
-    pts.textContent = `+${r.points} points`;
+    pts.textContent = `${r.points} / ${MAX_POINTS} points`;
     verdict.replaceChildren(text, pts);
     verdict.hidden = false;
 
     $("lesson").textContent = lessonFor(r);
-    state.score += r.points;
-    state.history.push(r);
-    state.price = r.end;
-    drawHud();
-    const last = state.history.length === MISSIONS.length;
-    $("next").textContent = last ? "See your final score" : "Next month";
+    $("next").textContent = "Play again";
     $("next").hidden = false;
     $("next").focus({ preventScroll: true });
     if (!r.breached && r.points >= 75) burstCoins(verdict);
@@ -286,55 +268,18 @@ export function initPlay({ quantityKg, pricePerGram, seed: fixedSeed }) {
     return `The smallest safe hedge was ${safe}, so you could have sold fewer lots and scored more.`;
   }
 
-  function next() {
-    state.month += 1;
-    if (state.month >= MISSIONS.length) return finish();
+  function playAgain() {
+    newGame(newSeed(fixedSeed === undefined ? undefined : fixedSeed + ++games));
     drawMonth();
     $("gold-plus").focus({ preventScroll: true });
   }
 
-  function finish() {
-    show("end");
-    const max = MISSIONS.length * MAX_POINTS;
-    const rank = rankFor(state.score, max);
-    $("e-score").textContent = String(state.score);
-    $("e-max").textContent = ` / ${max}`;
-    $("e-rank").textContent = rank.name;
-    $("e-line").textContent = rank.line;
-    const stars = { "Gold bar": "★★★", "Gold coin": "★★", "Gold leaf": "★", "Gold dust": "·" };
-    $("e-medal").textContent = stars[rank.name];
-    $("e-rows").replaceChildren(
-      ...state.history.map((h, i) => {
-        const tr = document.createElement("tr");
-        const cells = [MISSIONS[i].name, lotsText(h.lots), h.paidTotal ? inr(h.paidTotal) : "—", inr(h.netChange, { signed: true }), String(h.points)];
-        cells.forEach((t, j) => {
-          const td = document.createElement(j === 0 ? "th" : "td");
-          if (j === 0) td.scope = "row";
-          td.textContent = t;
-          if (j === 3 && h.breached) td.className = "bad";
-          if (j === 4) td.className = h.breached ? "bad" : "good";
-          tr.appendChild(td);
-        });
-        return tr;
-      }),
-    );
-    const sum = (k) => Math.round(state.history.reduce((s, h) => s + h[k], 0) * 100) / 100 + 0;
-    const amt = (v) => { const b = document.createElement("span"); b.className = "nw"; b.textContent = v; return b; };
-    $("e-total").replaceChildren(
-      `With no hedge, your gold would have changed by `, amt(inr(sum("inventoryChange"), { signed: true })),
-      `. With your hedges, the net result was `, amt(inr(sum("netChange"), { signed: true })),
-      `. Along the way you paid MCX `, amt(inr(sum("paidTotal"))), ` in daily MTM and received `, amt(inr(sum("receivedTotal"))), `.`,
-    );
-    $("again").focus({ preventScroll: true });
-  }
-
   $("intro-vault").textContent = qty(grams);
   $("intro-value").textContent = inr(valueOf(grams, startPrice10));
-  $("intro-price").textContent = inr(startPrice10);
+  $("intro-price").textContent = perGram(startPrice10);
   $("start").addEventListener("click", () => { newGame(newSeed(fixedSeed)); show("round"); drawMonth(); $("gold-plus").focus({ preventScroll: true }); });
+  // Play again with a fixed seed moves to the next seed, so the month isn't a repeat.
   $("lock").addEventListener("click", lock);
-  $("next").addEventListener("click", next);
-  // A replay with a fixed seed would repeat the same moves; a new game gets new ones.
-  $("again").addEventListener("click", () => { newGame(newSeed(fixedSeed === undefined ? undefined : fixedSeed + ++games)); show("round"); drawMonth(); $("gold-plus").focus({ preventScroll: true }); });
+  $("next").addEventListener("click", playAgain);
   show("intro");
 }
