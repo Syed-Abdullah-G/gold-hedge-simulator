@@ -2,19 +2,26 @@
  * "Hedge the vault": the game's rules, with no DOM so they can be tested (see test/game.test.mjs).
  *
  * You run the treasury of a jewellery business that holds gold. Each month has a brief: how far
- * gold could move, and the board's limit on the net loss you may take. You pick a hedge (short
- * futures on part of the gold), then the month's move is revealed.
+ * gold could move, and the board's limit on the net loss you may take. You hedge by selling MCX
+ * gold futures (GOLD: 1 kg a lot, GOLD Mini: 100 g a lot). Then the month plays out over 20
+ * trading days, and the futures are settled in cash every day (mark-to-market, MTM): a short
+ * position pays the exchange on days gold rises and receives on days it falls.
  *
- * - Net loss beyond the limit: 0 points.
- * - Within the limit: 50 points, plus up to 50 more for the gold you left unhedged
- *   (over-hedging protects you, but the business gives up all the upside).
+ * - Net loss beyond the limit at month end: 0 points.
+ * - Within the limit: 50 points, plus up to 50 more for the gold you left unhedged.
  *
- * Same simplifications as the calculator: futures move exactly with gold, no costs, no margin.
- * Points are a game score, not money.
+ * Simplified: futures settle at the same price as the gold (no basis), prices are quoted per 10 g
+ * in whole rupees (MCX's tick), no costs, and initial margin isn't modelled. Points are a score, not money.
  */
-import { goldHedge } from "./calc.js";
 
 const paise = (x) => Math.round(x * 100) / 100 + 0;
+
+/** MCX gold futures used in the game. Prices are quoted in ₹ per 10 g. */
+export const CONTRACTS = {
+  GOLD: { name: "GOLD", grams: 1000 },
+  GOLDM: { name: "GOLD Mini", grams: 100 },
+};
+export const TRADING_DAYS = 20;
 
 export const MISSIONS = [
   {
@@ -74,15 +81,28 @@ export function limitFor(value, limitPct) {
   return paise((value * limitPct) / 100);
 }
 
-/** If gold falls the full range, the net loss at this hedge (a positive number of rupees). */
-export function worstLoss(value, range, hedgePct) {
-  return paise(value * (range / 100) * (1 - hedgePct / 100));
+/** Rupee value of `grams` at a price quoted per 10 g. */
+export const valueOf = (grams, price10) => paise((grams * price10) / 10);
+
+/** Grams sold short for a number of GOLD and GOLD Mini lots. */
+export const lotsToGrams = (gold, mini) => gold * CONTRACTS.GOLD.grams + mini * CONTRACTS.GOLDM.grams;
+
+/** The same grams as GOLD + GOLD Mini lots, using as many 1 kg lots as possible. */
+export function gramsToLots(grams) {
+  const gold = Math.floor(grams / CONTRACTS.GOLD.grams);
+  return { gold, mini: Math.round((grams - gold * CONTRACTS.GOLD.grams) / CONTRACTS.GOLDM.grams) };
 }
 
-/** The lowest whole-number hedge % that keeps the worst case within the limit. */
-export function safeHedge(value, range, limit) {
-  for (let h = 0; h <= 100; h++) if (worstLoss(value, range, h) <= limit) return h;
-  return 100;
+/** If gold falls the full range, the net loss with this many grams hedged (a positive number of rupees). */
+export function worstLoss(grams, price10, range, hedgedGrams) {
+  return paise(valueOf(grams - hedgedGrams, price10) * (range / 100));
+}
+
+/** The fewest grams (whole 100 g lots) to hedge so that a full fall stays within the limit. */
+export function safeGrams(grams, price10, range, limit) {
+  const max = Math.floor(grams / CONTRACTS.GOLDM.grams) * CONTRACTS.GOLDM.grams;
+  for (let h = 0; h <= max; h += CONTRACTS.GOLDM.grams) if (worstLoss(grams, price10, range, h) <= limit) return h;
+  return max;
 }
 
 export function pointsFor(hedgePct, breached) {
@@ -90,21 +110,55 @@ export function pointsFor(hedgePct, breached) {
 }
 
 /**
- * Plays one month.
- * @param {{ quantityKg: number, pricePerGram: number, hedgePct: number, movePct: number, mission: typeof MISSIONS[number] }} m
+ * The month's daily closing prices (₹ per 10 g, whole rupees): TRADING_DAYS + 1 numbers, starting at `start10`.
+ * The month's overall move is drawn first (within ±range, 0.5% steps); the days wander around a straight
+ * line to it (a "Brownian bridge"), so some days go against the month's direction.
  */
-export function playMonth({ quantityKg, pricePerGram, hedgePct, movePct, mission }) {
-  const r = goldHedge({ quantityKg, pricePerGram, hedgePct, movePct });
-  const limit = limitFor(r.originalValue, mission.limitPct);
-  const breached = r.netChange < -limit;
+export function pricePath(random, start10, range, days = TRADING_DAYS) {
+  const move = drawMove(random, range);
+  const daily = range / 100 / Math.sqrt(days); // a day's typical swing, as a share of price
+  const walk = [0];
+  for (let d = 1; d <= days; d++) walk.push(walk[d - 1] + (random() + random() + random() - 1.5) * daily);
+  const path = [start10];
+  for (let d = 1; d <= days; d++) {
+    const t = d / days;
+    const x = walk[d] - t * walk[days] + t * (move / 100);
+    path.push(Math.max(1, Math.round(start10 * (1 + x))));
+  }
+  return path;
+}
+
+/**
+ * Plays one month from its daily prices.
+ * @param {{ grams: number, path: number[], hedgedGrams: number, mission: typeof MISSIONS[number] }} m
+ */
+export function playMonth({ grams, path, hedgedGrams, mission }) {
+  const start = path[0];
+  const end = path[path.length - 1];
+  const value = valueOf(grams, start);
+  // Each day the short futures are settled in cash: −(lots' grams) × (today's price − yesterday's) / 10.
+  const mtm = path.slice(1).map((p, i) => paise((-hedgedGrams * (p - path[i])) / 10));
+  const hedgeChange = paise(mtm.reduce((s, x) => s + x, 0));
+  const inventoryChange = paise(valueOf(grams, end) - value);
+  const netChange = paise(inventoryChange + hedgeChange);
+  const limit = limitFor(value, mission.limitPct);
+  const breached = netChange < -limit;
+  const hedgePct = grams > 0 ? (hedgedGrams / grams) * 100 : 0;
+  const paid = mtm.filter((x) => x < 0);
+  const received = mtm.filter((x) => x > 0);
   return {
-    ...r,
-    hedgePct,
-    movePct,
-    limit,
-    breached,
+    start, end, value, path, mtm,
+    movePct: ((end - start) / start) * 100,
+    hedgedGrams, hedgePct,
+    inventoryChange, hedgeChange, netChange,
+    paidTotal: paise(-paid.reduce((s, x) => s + x, 0)),
+    paidDays: paid.length,
+    receivedTotal: paise(received.reduce((s, x) => s + x, 0)),
+    receivedDays: received.length,
+    biggestPayment: paise(-Math.min(0, ...mtm)),
+    limit, breached,
     points: pointsFor(hedgePct, breached),
-    safeHedge: safeHedge(r.originalValue, mission.range, limit),
+    safeGrams: safeGrams(grams, start, mission.range, limit),
   };
 }
 

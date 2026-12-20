@@ -37,10 +37,11 @@
       <!-- Start -->
       <div id="intro" class="pad">
         <p class="lead">You look after <strong id="intro-vault"></strong> of gold for a jewellery business. Gold prices swing, and so does the value of your gold.</p>
-        <p class="lead">A <strong>hedge</strong> (selling gold futures) gains when gold falls and loses when gold rises, so it cancels out part of the swing.</p>
+        <p class="lead">To <strong>hedge</strong>, you sell <strong>MCX gold futures</strong>. They gain when gold falls and lose when gold rises, so they cancel out part of the swing.</p>
+        <p class="lead">Futures are settled in cash <strong>every day</strong> (mark-to-market, or MTM). When gold rises you pay MCX that day; when it falls, MCX pays you.</p>
         <ul class="rules">
-          <li><span class="dot">1</span>Each month, choose how much of your gold to hedge.</li>
-          <li><span class="dot">2</span>Gold then moves up or down at random.</li>
+          <li><span class="dot">1</span>Each month, choose how many lots to sell: <strong>GOLD</strong> (1 kg a lot) or <strong>GOLD Mini</strong> (100 g a lot).</li>
+          <li><span class="dot">2</span>Watch 20 trading days play out, with the MTM paid or received each day.</li>
           <li><span class="dot">3</span>Keep your loss within the limit to score. Hedge less and you score more, but you risk breaking the limit.</li>
         </ul>
         <button id="start" type="button" class="btn-gold">Start the game</button>
@@ -59,32 +60,60 @@
           <p class="muted" id="m-brief"></p>
           <dl class="facts">
             <div><dt>Your gold is worth</dt><dd id="m-value"></dd></div>
+            <div><dt>MCX gold price (per 10 g)</dt><dd id="m-price"></dd></div>
             <div><dt>Gold could move up to</dt><dd id="m-range"></dd></div>
             <div><dt>Loss limit</dt><dd id="m-limit" class="gold-text"></dd></div>
           </dl>
 
           <div id="choose">
-            <div class="field-top">
-              <label for="g-hedge">How much will you hedge?</label>
-              <output id="g-hedge-out" for="g-hedge" class="big-out"></output>
+            <p class="label" id="lots-label">Sell MCX gold futures to hedge</p>
+            <div class="lots" role="group" aria-labelledby="lots-label">
+              <div class="lot">
+                <div class="lot-name"><strong>GOLD</strong><span>1 kg a lot</span></div>
+                <div class="stepper">
+                  <button id="gold-minus" type="button" aria-label="One GOLD lot fewer">−</button>
+                  <output id="gold-n" aria-live="polite"></output>
+                  <button id="gold-plus" type="button" aria-label="One GOLD lot more">+</button>
+                </div>
+              </div>
+              <div class="lot">
+                <div class="lot-name"><strong>GOLD Mini</strong><span>100 g a lot</span></div>
+                <div class="stepper">
+                  <button id="mini-minus" type="button" aria-label="One GOLD Mini lot fewer">−</button>
+                  <output id="mini-n" aria-live="polite"></output>
+                  <button id="mini-plus" type="button" aria-label="One GOLD Mini lot more">+</button>
+                </div>
+              </div>
             </div>
-            <input id="g-hedge" class="gold-range" type="range" min="0" max="100" step="1" value="50" />
-            <div class="ticks" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+            <div class="hedged">
+              <span>Hedged: <strong id="g-hedged"></strong></span>
+              <div class="meter" aria-hidden="true"><b id="g-meter"></b></div>
+            </div>
 
             <p id="p-status" class="status" aria-live="polite"></p>
 
-            <button id="lock" type="button" class="btn-gold">Lock in and see what gold does</button>
+            <button id="lock" type="button" class="btn-gold">Sell the futures and play the month</button>
           </div>
 
           <div id="reveal" class="reveal" hidden>
             <p class="move-line" id="t-line"></p>
+            <figure class="chart">
+              <svg id="chart" viewBox="0 0 600 240" role="img" aria-labelledby="chart-cap"></svg>
+              <figcaption id="chart-cap">Gold price each trading day (line). Bars: your MTM settlement with MCX that day (red: you paid, green: you received).</figcaption>
+            </figure>
+            <p class="day-line" id="t-day"></p>
             <div class="sum" role="group" aria-label="This month's result">
               <div><span class="k">Your gold</span><span class="v" id="v-inv"></span></div>
               <span class="op" aria-hidden="true">+</span>
-              <div><span class="k">Your hedge</span><span class="v" id="v-hedge"></span></div>
+              <div><span class="k">Futures MTM (20 days)</span><span class="v" id="v-hedge"></span></div>
               <span class="op" aria-hidden="true">=</span>
               <div class="net"><span class="k">Net result</span><span class="v" id="v-net"></span></div>
             </div>
+            <dl class="mtm">
+              <div><dt>Paid to MCX</dt><dd id="v-paid"></dd></div>
+              <div><dt>Received from MCX</dt><dd id="v-recv"></dd></div>
+              <div><dt>Biggest single-day payment</dt><dd id="v-big"></dd></div>
+            </dl>
             <div id="verdict" class="verdict" role="status"></div>
             <p id="lesson" class="muted small"></p>
             <button id="next" type="button" class="btn-gold"></button>
@@ -106,7 +135,7 @@
         <div class="table-wrap">
           <table class="recap">
             <caption class="sr-only">Month by month</caption>
-            <thead><tr><th scope="col">Month</th><th scope="col">Hedged</th><th scope="col">Gold moved</th><th scope="col">Net result</th><th scope="col">Points</th></tr></thead>
+            <thead><tr><th scope="col">Month</th><th scope="col">Lots sold</th><th scope="col">Gold moved</th><th scope="col">Paid to MCX</th><th scope="col">Net result</th><th scope="col">Points</th></tr></thead>
             <tbody id="e-rows"></tbody>
           </table>
         </div>
@@ -117,8 +146,8 @@
       <footer class="foot pad">
         <p>
           <strong>Illustrative only, not investment advice.</strong>
-          Gold values are unrealised changes, not profits. The hedge is a short futures position assumed to move exactly with gold.
-          Ignores transaction costs, basis risk, margins and selling margins. Price moves are random, not forecasts; points are a score, not money.
+          Gold values are unrealised changes, not profits. The hedge is short MCX gold futures (GOLD 1 kg, GOLD Mini 100 g lots), settled
+          daily in cash; futures are assumed to move exactly with gold. Ignores initial margin, transaction costs, basis risk and selling margins. Price moves are random, not forecasts; points are a score, not money.
         </p>
       </footer>
     </section>

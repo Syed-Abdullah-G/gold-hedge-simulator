@@ -1,6 +1,6 @@
 # Hedge the vault: a gold hedging game
 
-An illustrative game showing how a **short gold futures hedge** offsets changes in the value of **gold inventory**. Built to embed inside an article, so readers play it on the page without going anywhere else.
+An illustrative game showing how a **short MCX gold futures hedge**, settled daily (mark-to-market), offsets changes in the value of **gold inventory**. Built to embed inside an article, so readers play it on the page without going anywhere else.
 
 ## The game
 
@@ -14,30 +14,31 @@ You run the treasury of a jewellery business holding gold. There are five months
 | Rate decision | ±12% | 3.5% |
 | Global shock | ±20% | 4% |
 
-Each month you choose a hedge (0–100%) and lock it in. While you choose, the page shows the net result if gold moved the full range either way. Then that month's move is drawn at random, anywhere inside the range in 0.5% steps, and the next month starts from the new price.
+Each month you hedge by **selling MCX gold futures**: **GOLD** (1 kg a lot) and **GOLD Mini** (100 g a lot), up to the gold you hold. Prices are quoted in ₹ per 10 g, in whole rupees. While you choose, the page shows what a full fall would cost you against the limit.
 
-- **Net loss beyond the limit:** 0 points.
+Then the month plays out over **20 trading days**. The month's overall move is drawn at random inside the range (in 0.5% steps), and the days wander around a straight line to it. The futures are **settled in cash every day (mark-to-market)**: a short position pays MCX on days gold rises and receives on days it falls. The result shows a price chart with daily MTM bars, the totals paid and received, the biggest single-day payment, and the next month starts from the new price.
+
+- **Net loss beyond the limit (at month end):** 0 points.
 - **Within the limit:** 50 points, plus up to 50 more for the share left unhedged (50 + (100 − hedge%) ÷ 2, rounded).
 
-The highest safe score comes from hedging just enough. After each month the game shows the lowest hedge that would have been safe whatever happened. At the end you get a score out of 500 and a rank: Gold bar (80%+), Gold coin (60%+), Gold leaf (40%+) or Gold dust. The recap compares your net change with what having no hedge at all would have produced.
+The highest safe score comes from selling just enough lots. After each month the game shows the smallest safe hedge in lots. At the end you get a score out of 500 and a rank: Gold bar (80%+), Gold coin (60%+), Gold leaf (40%+) or Gold dust. The recap compares your net result with having no hedge at all, and totals the MTM paid and received.
 
-Points are a game score, not money. The price moves are random, not forecasts.
-
-> **Illustrative only, not investment advice.** It assumes the futures price moves exactly with the gold price. It leaves out transaction costs, basis risk, margin requirements and jewellery selling margins. Inventory figures are unrealised revaluations, not profits. Hedge figures are mark-to-market changes.
+Points are a game score, not money. The price moves are random, not forecasts. Initial margin isn't modelled, and the futures are assumed to settle at the same price as the gold.
 
 ## The maths
 
-For each month, with the vault's grams, the price at the start of the month and the hedge %:
+For each month, with the vault's grams (g), the hedged grams (h, from the lots) and daily prices P₀ … P₂₀ (₹ per 10 g):
 
 | Result | How it's worked out |
 |---|---|
-| Your gold | grams × start price × move % (an unrealised revaluation) |
-| Your hedge | −(your gold's change × hedge %), from a short futures position |
-| Net result | your gold + your hedge |
-| Loss limit | the month's limit % × what the gold is worth at the start |
-| Smallest safe hedge | the lowest whole % where a full fall still loses no more than the limit |
+| Your gold | g × (P₂₀ − P₀) ÷ 10 (an unrealised revaluation) |
+| Day d's MTM | −h × (P_d − P_d−1) ÷ 10 (negative: you pay MCX; positive: MCX pays you) |
+| Futures MTM | the sum of the 20 days, which equals −h × (P₂₀ − P₀) ÷ 10 |
+| Net result | your gold + futures MTM |
+| Loss limit | the month's limit % × g × P₀ ÷ 10 |
+| Smallest safe hedge | the fewest 100 g lots for which a full fall loses no more than the limit |
 
-Example: 10 kg at ₹13,000/g is worth ₹13,00,00,000. In "A quiet month" the limit is 1.5%, so ₹19,50,000. If you hedge 62% and gold rises 4%, your gold gains ₹52,00,000, your hedge loses ₹32,24,000, and the net result is +₹19,76,000. A 4% fall at 62% would lose ₹19,76,000, which is over the limit, so the smallest safe hedge is 63%.
+Example: 10 kg at ₹1,30,000 per 10 g is worth ₹13,00,00,000. In "A quiet month" the limit is 1.5%, so ₹19,50,000. Sell 6 GOLD + 2 GOLD Mini (6.2 kg), and say gold ends 4% up at ₹1,35,200: your gold gains ₹52,00,000, the futures MTM totals −₹32,24,000 over the month, and the net result is +₹19,76,000. A 4% fall with 6.2 kg hedged would lose ₹19,76,000, over the limit, so the smallest safe hedge is 6 GOLD + 3 GOLD Mini (6.3 kg).
 
 ## Setting the starting values
 
@@ -50,7 +51,7 @@ https://syed-abdullah-g.github.io/gold-hedge-simulator/?kg=10&price=13000&title=
 | Parameter | Meaning | Range |
 |---|---|---|
 | `kg` | gold inventory in kg | above 0 |
-| `price` | starting price, ₹ per gram | above 0 |
+| `price` | starting price, ₹ per gram (shown per 10 g, as on MCX) | above 0 |
 | `title` | heading shown at the top | up to 140 characters |
 | `theme` | `light` or `dark` (default: follows the reader's device) | |
 | `seed` | a whole number: the game's price moves repeat exactly (for testing or a shared challenge) | 0 to 999999999 |
